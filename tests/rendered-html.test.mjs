@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const projectRoot = new URL("../", import.meta.url);
+const readProjectFile = (relativePath) => readFile(new URL(relativePath, projectRoot), "utf8");
+
+test("publishes the dated-header menu with cache-safe assets", async () => {
+  const [html, css, javascript] = await Promise.all([
+    readProjectFile("docs/index.html"),
+    readProjectFile("docs/styles.css"),
+    readProjectFile("docs/app.js"),
+  ]);
+
+  assert.match(html, /ACCOUNTING_ALL_PERIODS_V2 — Dated Headers/);
+  assert.match(html, /styles\.css\?v=1/);
+  assert.match(html, /app\.js\?v=1/);
+  assert.equal((html.match(/data-period=/g) ?? []).length, 9);
+  assert.equal((html.match(/data-layout=/g) ?? []).length, 2);
+  assert.match(javascript, /menu-trigger/);
+  assert.match(javascript, /"365d":\[132,149\]/);
+  assert.match(javascript, /PERIOD_STARTS=\[6,24,42,60,78,96,114,132\]/);
+  assert.match(javascript, /METRICS_PER_PERIOD=18/);
+  assert.match(javascript, /metricColumns\.push\(periodStart\+metricOffset\)/);
+  assert.match(javascript, /period:'1DAY',date:'09jun2026'/);
+  assert.match(javascript, /period:'RANGE',date:'07jun2026_09jun2026'/);
+  assert.match(javascript, /period:'365DAYS',date:'10jun2025_09jun2026'/);
+  assert.match(javascript, /'SALES_\$':'SALES'/);
+  assert.match(css, /\.menu-backdrop\[hidden\]\s*\{[^}]*display:\s*none\s*!important/s);
+  assert.match(css, /\.layout-option\.selected/);
+  assert.match(css, /\.dated-header-date/);
+});
+
+test("uses a three-line period, metric, and date header", async () => {
+  const javascript = await readProjectFile("docs/app.js");
+
+  assert.match(javascript, /datedHeaderFor=/);
+  assert.match(javascript, /dated-header-period/);
+  assert.match(javascript, /dated-header-metric/);
+  assert.match(javascript, /dated-header-date/);
+  assert.match(javascript, /headerParts\.period\+'\\n'\+headerParts\.metric\+'\\n'\+headerParts\.date/);
+});
+
+test("orders all-period columns by metric and keeps every column once", () => {
+  const base = [0, 1, 2, 3, 4, 5];
+  const periodStarts = [6, 24, 42, 60, 78, 96, 114, 132];
+  const metricColumns = [];
+
+  for (let metricOffset = 0; metricOffset < 18; metricOffset += 1) {
+    periodStarts.forEach((periodStart) => metricColumns.push(periodStart + metricOffset));
+  }
+
+  const visible = [...base, ...metricColumns];
+  assert.equal(visible.length, 150);
+  assert.equal(new Set(visible).size, 150);
+  assert.deepEqual(visible.slice(0, 6), base);
+  assert.deepEqual(visible.slice(6, 14), [6, 24, 42, 60, 78, 96, 114, 132]);
+  assert.deepEqual(visible.slice(14, 22), [7, 25, 43, 61, 79, 97, 115, 133]);
+});
+
+test("supports every independent menu close path", async () => {
+  const [html, javascript] = await Promise.all([
+    readProjectFile("docs/index.html"),
+    readProjectFile("docs/app.js"),
+  ]);
+
+  assert.match(html, /id="menu-close"/);
+  assert.match(html, /id="menu-close-bottom"/);
+  assert.match(javascript, /closeButton\.addEventListener\('click',closeMenu\)/);
+  assert.match(javascript, /bottomCloseButton\.addEventListener\('click',closeMenu\)/);
+  assert.match(javascript, /event\.target===backdrop/);
+  assert.match(javascript, /event\.key==='Escape'/);
+  assert.match(javascript, /backdrop\.hidden=true/);
+});
+
+test("keeps clean frozen category labels", async () => {
+  const javascript = await readProjectFile("docs/app.js");
+
+  assert.match(javascript, /PISTACHIO_TOTALS:'PISTACHIO'/);
+  assert.match(javascript, /KATAIFI_TOTALS:'KATAIFI'/);
+  assert.match(javascript, /CHOCO_TOTALS:'CHOCOS'/);
+  assert.doesNotMatch(javascript, /v:totalLabel/);
+});
