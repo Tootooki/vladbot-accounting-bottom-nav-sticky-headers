@@ -43,15 +43,15 @@ const html = `<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>ACCOUNTING_ALL_PERIODS_V2 — Native Mobile + Full View</title>
-  <meta name="description" content="iPhone-first VLADBOT accounting view with finger-centered pinch zoom, automatic fit, and a complete all-column view.">
-  <meta property="og:title" content="ACCOUNTING_ALL_PERIODS_V2 — Native Mobile + Full View">
-  <meta property="og:description" content="Open Kataifi 1 Day by default, pan naturally, pinch around your fingers, or fit every column on screen.">
+  <title>ACCOUNTING_ALL_PERIODS_V2 — Content-Fit Scaling</title>
+  <meta name="description" content="Responsive VLADBOT accounting view with fully scaling fonts, content-sized columns, single-line cells, and three-line headers.">
+  <meta property="og:title" content="ACCOUNTING_ALL_PERIODS_V2 — Content-Fit Scaling">
+  <meta property="og:description" content="Fonts, rows, and content-sized columns scale together while accounting values stay on one line.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="og.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#10162c">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
   <main class="workbook-shell">
@@ -105,7 +105,7 @@ const html = `<!doctype html>
       </aside>
     </div>
   </main>
-  <script src="app.js?v=5" defer></script>
+  <script src="app.js?v=6" defer></script>
 </body>
 </html>`;
 
@@ -131,6 +131,7 @@ const CATEGORY_KEYS={PISTACHIO_TOTALS:'pistachio',KATAIFI_TOTALS:'kataifi',CHOCO
 const prepareRow=(row,isHeader)=>{const totalCell=row.slice(0,4).find(cell=>cell.v&&cell.v.endsWith('_TOTALS')),totalKey=totalCell&&totalCell.v,categoryLabel=totalKey&&CATEGORY_LABELS[totalKey];return row.map((cell,ci)=>{if(isHeader&&ci===0)return{...cell,v:''};if(categoryLabel&&ci===0)return{...cell,v:categoryLabel,fs:8,h:'CENTER',va:'MIDDLE'};if(categoryLabel&&ci>=1&&ci<=3)return{...cell,v:''};return cell})};
 Promise.all([fetch('sheet-data.json').then(r=>r.json()),fetch('sheet-layout.json').then(r=>r.json())]).then(([sheet,layout])=>{
   const columns=layout.columnWidths,rows=layout.rowHeights,images=layout.images;
+  const measureContext=document.createElement('canvas').getContext('2d');
   const lastUsedRow=sheet.data.reduce((last,row,ri)=>row.some(cell=>String(cell.v||'').trim()!=='')||images[String(ri)]?ri:last,-1);
   const usedRows=sheet.data.slice(0,lastUsedRow+1),headerRowIndex=usedRows.findIndex(isHeaderRow),headerEntry=headerRowIndex>=0?{row:prepareRow(usedRows[headerRowIndex],true),sourceRowIndex:headerRowIndex,isHeader:true,category:null}:null;
   let activeCategory=null;
@@ -147,21 +148,22 @@ Promise.all([fetch('sheet-data.json').then(r=>r.json()),fetch('sheet-layout.json
     }
     return[...base,...metricColumns];
   };
+  const adaptiveWidths=renderRows=>columns.map((fallbackWidth,ci)=>{if(ci===0)return Math.max(54,fallbackWidth);let widest=ci===1?86:28;renderRows.forEach(({row,isHeader})=>{const cell=row[ci];if(!cell)return;const headerParts=isHeader?datedHeaderFor(cell,ci):null,lines=headerParts?[headerParts.period,headerParts.metric,headerParts.date]:[String(cell.v||'').replace(/\\s+/g,' ')],fontSize=headerParts?7:(cell.fs||9);measureContext.font=(cell.b?'700 ':'400 ')+fontSize+'px Arial';lines.forEach(line=>{widest=Math.max(widest,measureContext.measureText(line).width+9)})});return Math.min(220,Math.ceil(widest))});
   const updateStatus=()=>{const periodName=PERIODS.find(p=>p[0]===selectedPeriod)[1],categoryName=CATEGORIES.find(c=>c[0]===selectedCategory)[1],viewName=viewMode==='mobile'?'Mobile':viewMode==='desktop'?'Desktop':viewMode==='full'?'Full':'Custom';periodLabel.textContent=periodName;categoryLabel.textContent=categoryName;status.textContent=viewName+' · Showing '+categoryName+' · '+periodName+' · By '+(columnLayout==='metric'?'metric':'period')+' · '+Math.round(zoomLevel)+'% zoom'};
   const updateViewControls=()=>{mount.classList.toggle('mobile-view',viewMode!=='desktop');mount.classList.toggle('desktop-view',viewMode==='desktop');document.querySelectorAll('[data-view-mode]').forEach(item=>{const active=item.dataset.viewMode===viewMode;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active))})};
   const updateZoomControls=()=>{zoomValue.textContent=Math.round(zoomLevel)+'%';zoomOutButton.disabled=zoomLevel<=2;zoomInButton.disabled=zoomLevel>=300;document.querySelectorAll('[data-zoom]').forEach(item=>{const active=Number(item.dataset.zoom)===zoomLevel;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active))})};
-  const fitCurrentView=()=>{const visible=visibleColumns(),contentWidth=visible.reduce((total,index)=>total+columns[index],0);zoomLevel=Math.max(2,Math.min(100,Math.floor((mount.clientWidth/contentWidth)*100)));const grid=mount.querySelector('.sheet-grid');if(grid)grid.style.zoom=String(zoomLevel/100);updateZoomControls();updateStatus()};
+  const fitCurrentView=()=>{const grid=mount.querySelector('.sheet-grid'),contentWidth=Number(grid&&grid.dataset.baseWidth)||1;zoomLevel=Math.max(2,Math.min(100,Math.floor((mount.clientWidth/contentWidth)*100)));if(grid)grid.style.setProperty('--sheet-scale',String(zoomLevel/100));updateZoomControls();updateStatus()};
   const syncPeriodButtons=()=>document.querySelectorAll('[data-period]').forEach(item=>{const active=item.dataset.period===selectedPeriod;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active))});
-  const setZoom=level=>{zoomLevel=level;viewMode=level===100?'desktop':'custom';updateViewControls();updateZoomControls();updateStatus();const grid=mount.querySelector('.sheet-grid');if(grid)grid.style.zoom=String(zoomLevel/100)};
+  const setZoom=level=>{zoomLevel=level;viewMode=level===100?'desktop':'custom';updateViewControls();updateZoomControls();updateStatus();const grid=mount.querySelector('.sheet-grid');if(grid)grid.style.setProperty('--sheet-scale',String(zoomLevel/100))};
   const setViewMode=mode=>{viewMode=mode;if(mode==='desktop')zoomLevel=100;if(mode==='full'){selectedPeriod='all';syncPeriodButtons()}updateViewControls();render();if(mode!=='desktop')fitCurrentView();else{updateZoomControls();updateStatus()}mount.scrollTo({left:0,top:0,behavior:'smooth'})};
   const openMenu=()=>{backdrop.hidden=false;backdrop.setAttribute('aria-hidden','false');requestAnimationFrame(()=>backdrop.classList.add('open'));trigger.setAttribute('aria-expanded','true');closeButton.focus()};
   const closeMenu=()=>{backdrop.classList.remove('open');backdrop.hidden=true;backdrop.setAttribute('aria-hidden','true');trigger.setAttribute('aria-expanded','false');trigger.focus()};
   const render=()=>{
-    const visible=visibleColumns(),filteredRows=categorizedRows.filter(entry=>selectedCategory==='all'||entry.category===selectedCategory),renderRows=[...(headerEntry?[headerEntry]:[]),...filteredRows],grid=document.createElement('div');
-    grid.className='sheet-grid';grid.setAttribute('role','table');grid.setAttribute('aria-rowcount',renderRows.length);grid.setAttribute('aria-colcount',visible.length);grid.style.gridTemplateColumns=visible.map(i=>columns[i]+'px').join(' ');grid.style.zoom=String(zoomLevel/100);
+    const visible=visibleColumns(),filteredRows=categorizedRows.filter(entry=>selectedCategory==='all'||entry.category===selectedCategory),renderRows=[...(headerEntry?[headerEntry]:[]),...filteredRows],contentWidths=adaptiveWidths(renderRows),grid=document.createElement('div');
+    grid.className='sheet-grid';grid.setAttribute('role','table');grid.setAttribute('aria-rowcount',renderRows.length);grid.setAttribute('aria-colcount',visible.length);grid.style.setProperty('--sheet-scale',String(zoomLevel/100));grid.style.gridTemplateColumns=visible.map(i=>'calc('+contentWidths[i]+'px * var(--sheet-scale))').join(' ');grid.dataset.baseWidth=String(visible.reduce((total,i)=>total+contentWidths[i],0));
     renderRows.forEach(({row,sourceRowIndex,isHeader})=>visible.forEach(ci=>{
       const cell=row[ci],headerParts=isHeader?datedHeaderFor(cell,ci):null,el=document.createElement('div');el.className='sheet-cell'+(isHeader?' header-cell':'')+(ci===0?' frozen-cell':'');el.setAttribute('role',isHeader?'columnheader':'cell');
-      Object.assign(el.style,{height:rows[sourceRowIndex]+'px',width:columns[ci]+'px',backgroundColor:rgb(cell.bg,'#fff'),color:rgb(cell.fg,'#111'),fontSize:(cell.fs||9)+'px',fontWeight:cell.b?'700':'400',fontStyle:cell.it?'italic':'normal',textDecoration:cell.u?'underline':'none',justifyContent:align(cell.h),alignItems:valign(cell.va),textAlign:textalign(cell.h),whiteSpace:cell.w==='WRAP'?'pre-line':'pre'});
+      Object.assign(el.style,{height:'calc('+rows[sourceRowIndex]+'px * var(--sheet-scale))',width:'calc('+contentWidths[ci]+'px * var(--sheet-scale))',backgroundColor:rgb(cell.bg,'#fff'),color:rgb(cell.fg,'#111'),fontSize:'calc('+(cell.fs||9)+'px * var(--sheet-scale))',fontWeight:cell.b?'700':'400',fontStyle:cell.it?'italic':'normal',textDecoration:cell.u?'underline':'none',justifyContent:align(cell.h),alignItems:valign(cell.va),textAlign:textalign(cell.h),whiteSpace:isHeader?'normal':'nowrap'});
       if(isHeader&&ci===0){trigger=document.createElement('button');trigger.className='menu-trigger';trigger.type='button';trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');trigger.innerHTML='<span class="menu-trigger-icon" aria-hidden="true">☰</span><span>Filters</span>';trigger.addEventListener('click',openMenu);el.append(trigger)}
       else if(headerParts){const wrapper=document.createElement('span');wrapper.className='dated-header-value';[['dated-header-period',headerParts.period],['dated-header-metric',headerParts.metric],['dated-header-date',headerParts.date]].forEach(([className,value])=>{const part=document.createElement('span');part.className=className;part.textContent=value;wrapper.append(part)});el.title=headerParts.period+'\\n'+headerParts.metric+'\\n'+headerParts.date;el.append(wrapper)}
       else if(ci===0&&images[String(sourceRowIndex)]){const img=document.createElement('img');img.className='product-image';img.src=images[String(sourceRowIndex)].replace(/^\\//,'');img.alt=(row[1]&&row[1].v?row[1].v:'Product')+' product';img.loading='lazy';el.append(img)}
@@ -182,7 +184,7 @@ Promise.all([fetch('sheet-data.json').then(r=>r.json()),fetch('sheet-layout.json
   const touchDistance=touches=>Math.hypot(touches[1].clientX-touches[0].clientX,touches[1].clientY-touches[0].clientY);
   const touchCenter=touches=>{const bounds=mount.getBoundingClientRect();return{x:(touches[0].clientX+touches[1].clientX)/2-bounds.left,y:(touches[0].clientY+touches[1].clientY)/2-bounds.top}};
   mount.addEventListener('touchstart',event=>{if(event.touches.length!==2)return;const midpoint=touchCenter(event.touches),scale=zoomLevel/100;pinchStart={distance:touchDistance(event.touches),zoom:zoomLevel,contentX:(mount.scrollLeft+midpoint.x)/scale,contentY:(mount.scrollTop+midpoint.y)/scale}},{passive:true});
-  mount.addEventListener('touchmove',event=>{if(!pinchStart||event.touches.length!==2)return;event.preventDefault();const midpoint=touchCenter(event.touches),nextZoom=Math.max(2,Math.min(300,pinchStart.zoom*(touchDistance(event.touches)/pinchStart.distance)));zoomLevel=Math.round(nextZoom*10)/10;viewMode='custom';const grid=mount.querySelector('.sheet-grid');if(grid)grid.style.zoom=String(zoomLevel/100);updateViewControls();updateZoomControls();updateStatus();const scale=zoomLevel/100;mount.scrollLeft=pinchStart.contentX*scale-midpoint.x;mount.scrollTop=pinchStart.contentY*scale-midpoint.y},{passive:false});
+  mount.addEventListener('touchmove',event=>{if(!pinchStart||event.touches.length!==2)return;event.preventDefault();const midpoint=touchCenter(event.touches),nextZoom=Math.max(2,Math.min(300,pinchStart.zoom*(touchDistance(event.touches)/pinchStart.distance)));zoomLevel=Math.round(nextZoom*10)/10;viewMode='custom';const grid=mount.querySelector('.sheet-grid');if(grid)grid.style.setProperty('--sheet-scale',String(zoomLevel/100));updateViewControls();updateZoomControls();updateStatus();const scale=zoomLevel/100;mount.scrollLeft=pinchStart.contentX*scale-midpoint.x;mount.scrollTop=pinchStart.contentY*scale-midpoint.y},{passive:false});
   const endPinch=event=>{if(event.touches.length<2)pinchStart=null};mount.addEventListener('touchend',endPinch,{passive:true});mount.addEventListener('touchcancel',endPinch,{passive:true});
   window.addEventListener('resize',()=>{if(viewMode==='mobile'||viewMode==='full')fitCurrentView()});
   updateViewControls();render();requestAnimationFrame(fitCurrentView);

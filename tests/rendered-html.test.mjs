@@ -12,9 +12,9 @@ test("publishes the filter and zoom menu with cache-safe assets", async () => {
     readProjectFile("docs/app.js"),
   ]);
 
-  assert.match(html, /ACCOUNTING_ALL_PERIODS_V2 — Native Mobile \+ Full View/);
-  assert.match(html, /styles\.css\?v=5/);
-  assert.match(html, /app\.js\?v=5/);
+  assert.match(html, /ACCOUNTING_ALL_PERIODS_V2 — Content-Fit Scaling/);
+  assert.match(html, /styles\.css\?v=6/);
+  assert.match(html, /app\.js\?v=6/);
   assert.equal((html.match(/data-period=/g) ?? []).length, 9);
   assert.equal((html.match(/data-category=/g) ?? []).length, 4);
   assert.equal((html.match(/data-layout=/g) ?? []).length, 2);
@@ -48,11 +48,30 @@ test("offers zoom-out-first controls and scales only the spreadsheet", async () 
   assert.match(html, /data-zoom="40"/);
   assert.match(html, /data-zoom="100"/);
   assert.match(javascript, /ZOOM_STEPS=\[5,8,10,12,15,20,25,30,40,50,60,70,80,90,100,110,125,150,175,200\]/);
-  assert.match(javascript, /grid\.style\.zoom=String\(zoomLevel\/100\)/);
+  assert.match(javascript, /grid\.style\.setProperty\('--sheet-scale',String\(zoomLevel\/100\)\)/);
   assert.match(javascript, /find\(level=>level<zoomLevel\)\|\|2/);
   assert.match(javascript, /find\(level=>level>zoomLevel\)\|\|300/);
   assert.match(css, /\.zoom-step-button/);
   assert.match(css, /\.zoom-preset\.selected/);
+});
+
+test("scales typography and content-sized columns together without body wrapping", async () => {
+  const [css, javascript] = await Promise.all([
+    readProjectFile("docs/styles.css"),
+    readProjectFile("docs/app.js"),
+  ]);
+
+  assert.match(javascript, /adaptiveWidths=renderRows/);
+  assert.match(javascript, /measureContext\.measureText\(line\)\.width\+9/);
+  assert.match(javascript, /replace\(\/\\s\+\/g,' '\)/);
+  assert.match(javascript, /grid\.dataset\.baseWidth/);
+  assert.match(javascript, /gridTemplateColumns=visible\.map\(i=>'calc\('/);
+  assert.match(javascript, /fontSize:'calc\('\+\(cell\.fs\|\|9\)\+'px \* var\(--sheet-scale\)\)'/);
+  assert.match(javascript, /whiteSpace:isHeader\?'normal':'nowrap'/);
+  assert.match(css, /padding:\s*calc\(2px \* var\(--sheet-scale\)\)/);
+  assert.match(css, /font-size:\s*calc\(7px \* var\(--sheet-scale\)\)/);
+  assert.match(css, /\.cell-value\s*\{[^}]*white-space:\s*nowrap/s);
+  assert.match(css, /\.dated-header-value\s*\{[^}]*flex-direction:\s*column/s);
 });
 
 test("supports mobile, desktop, and full-width views", async () => {

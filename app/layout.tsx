@@ -8,18 +8,18 @@ export async function generateMetadata(): Promise<Metadata> {
   const protocol = requestHeaders.get("x-forwarded-proto") || (host.startsWith("localhost") ? "http" : "https");
   const origin = `${protocol}://${host}`;
   return {
-    title: "ACCOUNTING_ALL_PERIODS_V2 — Native Mobile + Full View",
-    description: "iPhone-first VLADBOT accounting view with finger-centered pinch zoom, automatic fit, and a complete all-column view.",
+    title: "ACCOUNTING_ALL_PERIODS_V2 — Content-Fit Scaling",
+    description: "Responsive VLADBOT accounting view with fully scaling fonts, content-sized columns, single-line cells, and three-line headers.",
     openGraph: {
-      title: "ACCOUNTING_ALL_PERIODS_V2 — Native Mobile + Full View",
-      description: "Open Kataifi 1 Day by default, pan naturally, pinch around your fingers, or fit every column on screen.",
+      title: "ACCOUNTING_ALL_PERIODS_V2 — Content-Fit Scaling",
+      description: "Fonts, rows, and content-sized columns scale together while accounting values stay on one line.",
       type: "website",
       images: [{ url: `${origin}/og.png`, width: 1716, height: 916, alt: "VLADBOT all-period accounting sheet" }],
     },
     twitter: {
       card: "summary_large_image",
-      title: "ACCOUNTING_ALL_PERIODS_V2 — Native Mobile + Full View",
-      description: "Open Kataifi 1 Day by default, pan naturally, pinch around your fingers, or fit every column on screen.",
+      title: "ACCOUNTING_ALL_PERIODS_V2 — Content-Fit Scaling",
+      description: "Fonts, rows, and content-sized columns scale together while accounting values stay on one line.",
       images: [`${origin}/og.png`],
     },
   };

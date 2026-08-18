@@ -185,9 +185,27 @@ export default function Home() {
     return [...baseColumns, ...metricColumns];
   }, [columnLayout, columns, selectedPeriod]);
 
+  const contentWidths = columns.map((fallbackWidth, columnIndex) => {
+    if (columnIndex === 0) return Math.max(54, fallbackWidth);
+    let widest = columnIndex === 1 ? 86 : 28;
+    renderRows.forEach(({ cells: row, isHeader }) => {
+      const cell = row[columnIndex];
+      if (!cell) return;
+      const headerParts = isHeader ? datedHeaderFor(cell, columnIndex) : null;
+      const lines = headerParts
+        ? [headerParts.period, headerParts.metric, headerParts.date]
+        : [String(cell.v ?? "").replace(/\s+/g, " ")];
+      const fontSize = headerParts ? 7 : cell.fs ?? 9;
+      lines.forEach((line) => {
+        widest = Math.max(widest, line.length * fontSize * 0.62 + 9);
+      });
+    });
+    return Math.min(220, Math.ceil(widest));
+  });
+
   const fittedZoomFor = (columnIndexes: number[]) => {
     const availableWidth = viewportRef.current?.clientWidth ?? window.innerWidth;
-    const contentWidth = columnIndexes.reduce((total, index) => total + columns[index], 0);
+    const contentWidth = columnIndexes.reduce((total, index) => total + contentWidths[index], 0);
     return Math.max(2, Math.min(100, Math.floor((availableWidth / contentWidth) * 100)));
   };
 
@@ -238,7 +256,7 @@ export default function Home() {
       const midpoint = center(event.touches);
       const nextZoom = Math.max(2, Math.min(300, pinchStart.zoom * (distance(event.touches) / pinchStart.distance)));
       const roundedZoom = Math.round(nextZoom * 10) / 10;
-      if (gridRef.current) gridRef.current.style.zoom = String(roundedZoom / 100);
+      if (gridRef.current) gridRef.current.style.setProperty("--sheet-scale", String(roundedZoom / 100));
       zoomRef.current = roundedZoom;
       setZoomLevel(roundedZoom);
       setViewMode("custom");
@@ -262,9 +280,9 @@ export default function Home() {
   }, []);
 
   const gridStyle = {
-    gridTemplateColumns: visibleColumns.map((index) => `${columns[index]}px`).join(" "),
-    zoom: zoomLevel / 100,
-  } satisfies CSSProperties;
+    "--sheet-scale": zoomLevel / 100,
+    gridTemplateColumns: visibleColumns.map((index) => `calc(${contentWidths[index]}px * var(--sheet-scale))`).join(" "),
+  } satisfies CSSProperties & { "--sheet-scale": number };
 
   const applyZoom = (level: number) => {
     zoomRef.current = level;
@@ -326,18 +344,18 @@ export default function Home() {
                 const image = columnIndex === 0 ? images[String(sourceRowIndex)] : undefined;
                 const datedHeader = isHeader ? datedHeaderFor(cell, columnIndex) : null;
                 const cellStyle = {
-                  height: rows[sourceRowIndex],
-                  width: columns[columnIndex],
+                  height: `calc(${rows[sourceRowIndex]}px * var(--sheet-scale))`,
+                  width: `calc(${contentWidths[columnIndex]}px * var(--sheet-scale))`,
                   backgroundColor: rgb(cell.bg, "#fff"),
                   color: rgb(cell.fg, "#111"),
-                  fontSize: `${cell.fs ?? 9}px`,
+                  fontSize: `calc(${cell.fs ?? 9}px * var(--sheet-scale))`,
                   fontWeight: cell.b ? 700 : 400,
                   fontStyle: cell.it ? "italic" : "normal",
                   textDecoration: cell.u ? "underline" : "none",
                   justifyContent: align(cell.h),
                   alignItems: verticalAlign(cell.va),
                   textAlign: textAlign(cell.h),
-                  whiteSpace: cell.w === "WRAP" ? "pre-line" : "pre",
+                  whiteSpace: isHeader ? "normal" : "nowrap",
                 } satisfies CSSProperties;
                 return (
                   <div

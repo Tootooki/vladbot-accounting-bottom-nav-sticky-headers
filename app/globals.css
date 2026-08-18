@@ -61,7 +61,7 @@ body {
   position: relative;
   display: flex;
   min-width: 0;
-  padding: 2px 3px;
+  padding: calc(2px * var(--sheet-scale)) calc(3px * var(--sheet-scale));
   line-height: 1.08;
   overflow: hidden;
   font-family: Arial, Helvetica, sans-serif;
@@ -90,6 +90,8 @@ body {
   width: 100%;
   max-width: 100%;
   overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
 }
 
 .dated-header-value {
@@ -99,7 +101,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: calc(1px * var(--sheet-scale));
   overflow: hidden;
   color: inherit;
   text-align: center;
@@ -110,7 +112,7 @@ body {
 .dated-header-metric {
   max-width: 100%;
   overflow: hidden;
-  font-size: 7px;
+  font-size: calc(7px * var(--sheet-scale));
   font-weight: 800;
   line-height: 1;
   text-overflow: clip;
@@ -119,7 +121,7 @@ body {
 .dated-header-date {
   max-width: 100%;
   overflow: hidden;
-  font-size: 5.8px;
+  font-size: calc(5.8px * var(--sheet-scale));
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.025em;
@@ -138,19 +140,22 @@ body {
   position: relative;
   isolation: isolate;
   width: 100%;
-  height: 34px;
+  height: calc(34px * var(--sheet-scale));
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 0 8px;
+  gap: calc(6px * var(--sheet-scale));
+  padding: 0 calc(8px * var(--sheet-scale));
   border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 10px;
+  border-radius: calc(10px * var(--sheet-scale));
   overflow: hidden;
   color: #ffffff;
   background: linear-gradient(135deg, #1477ff 0%, #6957ff 52%, #d544f2 100%);
   box-shadow: 0 5px 15px rgba(57, 78, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  font: 800 11px/1 Arial, Helvetica, sans-serif;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: calc(11px * var(--sheet-scale));
+  font-weight: 800;
+  line-height: 1;
   letter-spacing: 0.04em;
   cursor: pointer;
   transform: translateZ(0);
@@ -191,7 +196,7 @@ body {
 }
 
 .menu-trigger-icon {
-  font-size: 13px;
+  font-size: calc(13px * var(--sheet-scale));
   line-height: 1;
 }
 
