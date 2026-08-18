@@ -78,12 +78,23 @@ body {
 .sheet-cell.header-cell {
   position: sticky;
   top: 0;
-  z-index: 4;
+  z-index: 6;
   box-shadow: 0 1px 0 rgba(95, 99, 104, 0.3);
 }
 
 .sheet-cell.header-cell.frozen-cell {
+  z-index: 8;
+}
+
+.sheet-cell.total-cell {
+  position: sticky;
+  top: calc(var(--header-height) * var(--sheet-scale));
   z-index: 5;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2), 0 5px 10px rgba(0, 0, 0, 0.22);
+}
+
+.sheet-cell.total-cell.frozen-cell {
+  z-index: 7;
 }
 
 .cell-value {
@@ -106,6 +117,28 @@ body {
   color: inherit;
   text-align: center;
   white-space: nowrap;
+}
+
+.live-header-value {
+  width: 100%;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(2px * var(--sheet-scale));
+  overflow: hidden;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.live-header-period,
+.live-header-metric {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: calc(7px * var(--sheet-scale));
+  font-weight: 800;
+  line-height: 1;
 }
 
 .dated-header-period,

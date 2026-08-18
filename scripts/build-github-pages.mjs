@@ -11,7 +11,7 @@ fs.copyFileSync(path.join(root, "app", "sheet-layout.json"), path.join(docs, "sh
 
 const periods = [
   ["all", "All periods", "Combined view of every period"],
-  ["1d", "1 Day", "09jun2026"],
+  ["1d", "1 Day", "15aug2026"],
   ["range", "Range", "07jun2026_09jun2026"],
   ["7d", "7 Days", "03jun2026_09jun2026"],
   ["30d", "30 Days", "11may2026_09jun2026"],
@@ -43,15 +43,15 @@ const html = `<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>ACCOUNTING_ALL_PERIODS_V2 — Content-Fit Scaling</title>
-  <meta name="description" content="Responsive VLADBOT accounting view with fully scaling fonts, content-sized columns, single-line cells, and three-line headers.">
-  <meta property="og:title" content="ACCOUNTING_ALL_PERIODS_V2 — Content-Fit Scaling">
-  <meta property="og:description" content="Fonts, rows, and content-sized columns scale together while accounting values stay on one line.">
+  <title>ACCOUNTING_ALL_PERIODS_V2 — Sticky Totals + Correct Headers</title>
+  <meta name="description" content="VLADBOT accounting view with category totals that stick beneath the header and corrected LIVE and 1d column names.">
+  <meta property="og:title" content="ACCOUNTING_ALL_PERIODS_V2 — Sticky Totals + Correct Headers">
+  <meta property="og:description" content="Scroll with category totals pinned beneath exact two-line LIVE and three-line reporting headers.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="og.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#10162c">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
   <main class="workbook-shell">
@@ -105,7 +105,7 @@ const html = `<!doctype html>
       </aside>
     </div>
   </main>
-  <script src="app.js?v=6" defer></script>
+  <script src="app.js?v=7" defer></script>
 </body>
 </html>`;
 
@@ -118,14 +118,16 @@ const RANGES={"1d":[6,23],range:[24,41],"7d":[42,59],"30d":[60,77],"60d":[78,95]
 const PERIOD_STARTS=[6,24,42,60,78,96,114,132];
 const METRICS_PER_PERIOD=18;
 const ZOOM_STEPS=[5,8,10,12,15,20,25,30,40,50,60,70,80,90,100,110,125,150,175,200];
-const DATED_PERIODS=[{period:'1DAY',date:'09jun2026'},{period:'RANGE',date:'07jun2026_09jun2026'},{period:'7DAYS',date:'03jun2026_09jun2026'},{period:'30DAYS',date:'11may2026_09jun2026'},{period:'60DAYS',date:'11apr2026_09jun2026'},{period:'90DAYS',date:'12mar2026_09jun2026'},{period:'180DAYS',date:'12dec2025_09jun2026'},{period:'365DAYS',date:'10jun2025_09jun2026'}];
-const METRIC_LABELS={'SALES_$':'SALES','ADS_$':'ADS'};
+const DATED_PERIODS=[{period:'1d',date:'15aug2026'},{period:'RANGE',date:'07jun2026_09jun2026'},{period:'7DAYS',date:'03jun2026_09jun2026'},{period:'30DAYS',date:'11may2026_09jun2026'},{period:'60DAYS',date:'11apr2026_09jun2026'},{period:'90DAYS',date:'12mar2026_09jun2026'},{period:'180DAYS',date:'12dec2025_09jun2026'},{period:'365DAYS',date:'10jun2025_09jun2026'}];
+const METRIC_HEADERS=['PRONE','SALES$','ADS$','SALESQTY','CTR','CPC','ACOS','TACOS','REFUNQTY','REFUN$','VELDAYS','VELNEED','PROMO','REIMB','PRA+P','PRALL','NETPAY','SHIP'];
+const LIVE_HEADERS={2:'PRICE',3:'COG',4:'BSR',5:'STOCK'};
 const rgb=(c,f)=>c?'rgb('+c[0]+' '+c[1]+' '+c[2]+')':f;
 const align=v=>v==='LEFT'?'flex-start':v==='RIGHT'?'flex-end':'center';
 const valign=v=>v==='TOP'?'flex-start':v==='BOTTOM'?'flex-end':'center';
 const textalign=v=>v==='LEFT'?'left':v==='RIGHT'?'right':'center';
 const isHeaderRow=row=>row[0]&&row[0].v==='IMG'&&row[1]&&row[1].v==='SKU'&&row[2]&&row[2].v==='PRICE'&&row[3]&&row[3].v==='COG';
-const datedHeaderFor=(cell,ci)=>{if(ci<6)return null;const period=DATED_PERIODS[Math.floor((ci-6)/METRICS_PER_PERIOD)],sourceMetric=(cell.v||'').split('\\n').at(-1);return period&&sourceMetric?{period:period.period,metric:METRIC_LABELS[sourceMetric]||sourceMetric,date:period.date}:null};
+const datedHeaderFor=(cell,ci)=>{if(ci<6)return null;const period=DATED_PERIODS[Math.floor((ci-6)/METRICS_PER_PERIOD)],metric=METRIC_HEADERS[(ci-6)%METRICS_PER_PERIOD];return period&&metric?{period:period.period,metric,date:period.date}:null};
+const liveHeaderFor=ci=>LIVE_HEADERS[ci]?{period:'LIVE',metric:LIVE_HEADERS[ci]}:null;
 const CATEGORY_LABELS={PISTACHIO_TOTALS:'PISTACHIO',KATAIFI_TOTALS:'KATAIFI',CHOCO_TOTALS:'CHOCOS'};
 const CATEGORY_KEYS={PISTACHIO_TOTALS:'pistachio',KATAIFI_TOTALS:'kataifi',CHOCO_TOTALS:'choco'};
 const prepareRow=(row,isHeader)=>{const totalCell=row.slice(0,4).find(cell=>cell.v&&cell.v.endsWith('_TOTALS')),totalKey=totalCell&&totalCell.v,categoryLabel=totalKey&&CATEGORY_LABELS[totalKey];return row.map((cell,ci)=>{if(isHeader&&ci===0)return{...cell,v:''};if(categoryLabel&&ci===0)return{...cell,v:categoryLabel,fs:8,h:'CENTER',va:'MIDDLE'};if(categoryLabel&&ci>=1&&ci<=3)return{...cell,v:''};return cell})};
@@ -133,9 +135,9 @@ Promise.all([fetch('sheet-data.json').then(r=>r.json()),fetch('sheet-layout.json
   const columns=layout.columnWidths,rows=layout.rowHeights,images=layout.images;
   const measureContext=document.createElement('canvas').getContext('2d');
   const lastUsedRow=sheet.data.reduce((last,row,ri)=>row.some(cell=>String(cell.v||'').trim()!=='')||images[String(ri)]?ri:last,-1);
-  const usedRows=sheet.data.slice(0,lastUsedRow+1),headerRowIndex=usedRows.findIndex(isHeaderRow),headerEntry=headerRowIndex>=0?{row:prepareRow(usedRows[headerRowIndex],true),sourceRowIndex:headerRowIndex,isHeader:true,category:null}:null;
+  const usedRows=sheet.data.slice(0,lastUsedRow+1),headerRowIndex=usedRows.findIndex(isHeaderRow),headerEntry=headerRowIndex>=0?{row:prepareRow(usedRows[headerRowIndex],true),sourceRowIndex:headerRowIndex,isHeader:true,isTotal:false,category:null}:null;
   let activeCategory=null;
-  const categorizedRows=usedRows.flatMap((row,sourceRowIndex)=>{if(isHeaderRow(row))return[];const totalCell=row.slice(0,4).find(cell=>cell.v&&cell.v.endsWith('_TOTALS')),totalKey=totalCell&&totalCell.v;if(totalKey&&CATEGORY_KEYS[totalKey])activeCategory=CATEGORY_KEYS[totalKey];return[{row:prepareRow(row,false),sourceRowIndex,isHeader:false,category:activeCategory}]});
+  const categorizedRows=usedRows.flatMap((row,sourceRowIndex)=>{if(isHeaderRow(row))return[];const totalCell=row.slice(0,4).find(cell=>cell.v&&cell.v.endsWith('_TOTALS')),totalKey=totalCell&&totalCell.v;if(totalKey&&CATEGORY_KEYS[totalKey])activeCategory=CATEGORY_KEYS[totalKey];return[{row:prepareRow(row,false),sourceRowIndex,isHeader:false,isTotal:Boolean(totalKey),category:activeCategory}]});
   const mount=document.getElementById('sheet'),backdrop=document.getElementById('menu-backdrop'),closeButton=document.getElementById('menu-close'),applyButton=document.getElementById('apply-view'),status=document.getElementById('current-period'),categoryLabel=document.getElementById('selected-category-label'),periodLabel=document.getElementById('selected-period-label'),zoomOutButton=document.getElementById('zoom-out'),zoomInButton=document.getElementById('zoom-in'),zoomValue=document.getElementById('zoom-value');
   let selectedPeriod='1d',selectedCategory='kataifi',columnLayout='metric',zoomLevel=20,viewMode='mobile',trigger;
   const visibleColumns=()=>{
@@ -148,7 +150,7 @@ Promise.all([fetch('sheet-data.json').then(r=>r.json()),fetch('sheet-layout.json
     }
     return[...base,...metricColumns];
   };
-  const adaptiveWidths=renderRows=>columns.map((fallbackWidth,ci)=>{if(ci===0)return Math.max(54,fallbackWidth);let widest=ci===1?86:28;renderRows.forEach(({row,isHeader})=>{const cell=row[ci];if(!cell)return;const headerParts=isHeader?datedHeaderFor(cell,ci):null,lines=headerParts?[headerParts.period,headerParts.metric,headerParts.date]:[String(cell.v||'').replace(/\\s+/g,' ')],fontSize=headerParts?7:(cell.fs||9);measureContext.font=(cell.b?'700 ':'400 ')+fontSize+'px Arial';lines.forEach(line=>{widest=Math.max(widest,measureContext.measureText(line).width+9)})});return Math.min(220,Math.ceil(widest))});
+  const adaptiveWidths=renderRows=>columns.map((fallbackWidth,ci)=>{if(ci===0)return Math.max(54,fallbackWidth);let widest=ci===1?86:28;renderRows.forEach(({row,isHeader})=>{const cell=row[ci];if(!cell)return;const headerParts=isHeader?datedHeaderFor(cell,ci):null,liveParts=isHeader?liveHeaderFor(ci):null,lines=headerParts?[headerParts.period,headerParts.metric,headerParts.date]:liveParts?[liveParts.period,liveParts.metric]:[String(cell.v||'').replace(/\\s+/g,' ')],fontSize=headerParts||liveParts?7:(cell.fs||9);measureContext.font=(cell.b?'700 ':'400 ')+fontSize+'px Arial';lines.forEach(line=>{widest=Math.max(widest,measureContext.measureText(line).width+9)})});return Math.min(220,Math.ceil(widest))});
   const updateStatus=()=>{const periodName=PERIODS.find(p=>p[0]===selectedPeriod)[1],categoryName=CATEGORIES.find(c=>c[0]===selectedCategory)[1],viewName=viewMode==='mobile'?'Mobile':viewMode==='desktop'?'Desktop':viewMode==='full'?'Full':'Custom';periodLabel.textContent=periodName;categoryLabel.textContent=categoryName;status.textContent=viewName+' · Showing '+categoryName+' · '+periodName+' · By '+(columnLayout==='metric'?'metric':'period')+' · '+Math.round(zoomLevel)+'% zoom'};
   const updateViewControls=()=>{mount.classList.toggle('mobile-view',viewMode!=='desktop');mount.classList.toggle('desktop-view',viewMode==='desktop');document.querySelectorAll('[data-view-mode]').forEach(item=>{const active=item.dataset.viewMode===viewMode;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active))})};
   const updateZoomControls=()=>{zoomValue.textContent=Math.round(zoomLevel)+'%';zoomOutButton.disabled=zoomLevel<=2;zoomInButton.disabled=zoomLevel>=300;document.querySelectorAll('[data-zoom]').forEach(item=>{const active=Number(item.dataset.zoom)===zoomLevel;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active))})};
@@ -160,11 +162,12 @@ Promise.all([fetch('sheet-data.json').then(r=>r.json()),fetch('sheet-layout.json
   const closeMenu=()=>{backdrop.classList.remove('open');backdrop.hidden=true;backdrop.setAttribute('aria-hidden','true');trigger.setAttribute('aria-expanded','false');trigger.focus()};
   const render=()=>{
     const visible=visibleColumns(),filteredRows=categorizedRows.filter(entry=>selectedCategory==='all'||entry.category===selectedCategory),renderRows=[...(headerEntry?[headerEntry]:[]),...filteredRows],contentWidths=adaptiveWidths(renderRows),grid=document.createElement('div');
-    grid.className='sheet-grid';grid.setAttribute('role','table');grid.setAttribute('aria-rowcount',renderRows.length);grid.setAttribute('aria-colcount',visible.length);grid.style.setProperty('--sheet-scale',String(zoomLevel/100));grid.style.gridTemplateColumns=visible.map(i=>'calc('+contentWidths[i]+'px * var(--sheet-scale))').join(' ');grid.dataset.baseWidth=String(visible.reduce((total,i)=>total+contentWidths[i],0));
-    renderRows.forEach(({row,sourceRowIndex,isHeader})=>visible.forEach(ci=>{
-      const cell=row[ci],headerParts=isHeader?datedHeaderFor(cell,ci):null,el=document.createElement('div');el.className='sheet-cell'+(isHeader?' header-cell':'')+(ci===0?' frozen-cell':'');el.setAttribute('role',isHeader?'columnheader':'cell');
+    grid.className='sheet-grid';grid.setAttribute('role','table');grid.setAttribute('aria-rowcount',renderRows.length);grid.setAttribute('aria-colcount',visible.length);grid.style.setProperty('--sheet-scale',String(zoomLevel/100));grid.style.setProperty('--header-height',rows[headerRowIndex]+'px');grid.style.gridTemplateColumns=visible.map(i=>'calc('+contentWidths[i]+'px * var(--sheet-scale))').join(' ');grid.dataset.baseWidth=String(visible.reduce((total,i)=>total+contentWidths[i],0));
+    renderRows.forEach(({row,sourceRowIndex,isHeader,isTotal})=>visible.forEach(ci=>{
+      const cell=row[ci],headerParts=isHeader?datedHeaderFor(cell,ci):null,liveParts=isHeader?liveHeaderFor(ci):null,el=document.createElement('div');el.className='sheet-cell'+(isHeader?' header-cell':'')+(isTotal?' total-cell':'')+(ci===0?' frozen-cell':'');el.setAttribute('role',isHeader?'columnheader':'cell');
       Object.assign(el.style,{height:'calc('+rows[sourceRowIndex]+'px * var(--sheet-scale))',width:'calc('+contentWidths[ci]+'px * var(--sheet-scale))',backgroundColor:rgb(cell.bg,'#fff'),color:rgb(cell.fg,'#111'),fontSize:'calc('+(cell.fs||9)+'px * var(--sheet-scale))',fontWeight:cell.b?'700':'400',fontStyle:cell.it?'italic':'normal',textDecoration:cell.u?'underline':'none',justifyContent:align(cell.h),alignItems:valign(cell.va),textAlign:textalign(cell.h),whiteSpace:isHeader?'normal':'nowrap'});
       if(isHeader&&ci===0){trigger=document.createElement('button');trigger.className='menu-trigger';trigger.type='button';trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');trigger.innerHTML='<span class="menu-trigger-icon" aria-hidden="true">☰</span><span>Filters</span>';trigger.addEventListener('click',openMenu);el.append(trigger)}
+      else if(liveParts){const wrapper=document.createElement('span');wrapper.className='live-header-value';[['live-header-period',liveParts.period],['live-header-metric',liveParts.metric]].forEach(([className,value])=>{const part=document.createElement('span');part.className=className;part.textContent=value;wrapper.append(part)});el.title=liveParts.period+'\\n'+liveParts.metric;el.append(wrapper)}
       else if(headerParts){const wrapper=document.createElement('span');wrapper.className='dated-header-value';[['dated-header-period',headerParts.period],['dated-header-metric',headerParts.metric],['dated-header-date',headerParts.date]].forEach(([className,value])=>{const part=document.createElement('span');part.className=className;part.textContent=value;wrapper.append(part)});el.title=headerParts.period+'\\n'+headerParts.metric+'\\n'+headerParts.date;el.append(wrapper)}
       else if(ci===0&&images[String(sourceRowIndex)]){const img=document.createElement('img');img.className='product-image';img.src=images[String(sourceRowIndex)].replace(/^\\//,'');img.alt=(row[1]&&row[1].v?row[1].v:'Product')+' product';img.loading='lazy';el.append(img)}
       else{const span=document.createElement('span');span.className='cell-value';span.textContent=cell.v||'';el.append(span)}

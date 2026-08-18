@@ -32,7 +32,7 @@ const CATEGORIES: Array<{ key: CategoryKey; label: string; detail: string; accen
 
 const PERIODS: Array<{ key: PeriodKey; label: string; detail: string }> = [
   { key: "all", label: "All periods", detail: "Combined view" },
-  { key: "1d", label: "1 Day", detail: "09jun2026" },
+  { key: "1d", label: "1 Day", detail: "15aug2026" },
   { key: "range", label: "Range", detail: "07jun2026_09jun2026" },
   { key: "7d", label: "7 Days", detail: "03jun2026_09jun2026" },
   { key: "30d", label: "30 Days", detail: "11may2026_09jun2026" },
@@ -43,7 +43,7 @@ const PERIODS: Array<{ key: PeriodKey; label: string; detail: string }> = [
 ];
 
 const DATED_PERIOD_HEADERS = [
-  { period: "1DAY", date: "09jun2026" },
+  { period: "1d", date: "15aug2026" },
   { period: "RANGE", date: "07jun2026_09jun2026" },
   { period: "7DAYS", date: "03jun2026_09jun2026" },
   { period: "30DAYS", date: "11may2026_09jun2026" },
@@ -53,10 +53,12 @@ const DATED_PERIOD_HEADERS = [
   { period: "365DAYS", date: "10jun2025_09jun2026" },
 ] as const;
 
-const METRIC_LABELS: Record<string, string> = {
-  "SALES_$": "SALES",
-  "ADS_$": "ADS",
-};
+const METRIC_HEADERS = [
+  "PRONE", "SALES$", "ADS$", "SALESQTY", "CTR", "CPC", "ACOS", "TACOS", "REFUNQTY",
+  "REFUN$", "VELDAYS", "VELNEED", "PROMO", "REIMB", "PRA+P", "PRALL", "NETPAY", "SHIP",
+] as const;
+
+const LIVE_HEADERS: Record<number, string> = { 2: "PRICE", 3: "COG", 4: "BSR", 5: "STOCK" };
 
 const PERIOD_RANGES: Record<Exclude<PeriodKey, "all">, [number, number]> = {
   "1d": [6, 23],
@@ -78,14 +80,18 @@ const datedHeaderFor = (cell: Cell, columnIndex: number) => {
   if (columnIndex < 6) return null;
   const periodIndex = Math.floor((columnIndex - 6) / METRICS_PER_PERIOD);
   const period = DATED_PERIOD_HEADERS[periodIndex];
-  const sourceMetric = cell.v?.split("\n").at(-1) ?? "";
-  if (!period || !sourceMetric) return null;
+  const metric = METRIC_HEADERS[(columnIndex - 6) % METRICS_PER_PERIOD];
+  if (!period || !metric) return null;
   return {
     period: period.period,
-    metric: METRIC_LABELS[sourceMetric] ?? sourceMetric,
+    metric,
     date: period.date,
   };
 };
+
+const liveHeaderFor = (columnIndex: number) => LIVE_HEADERS[columnIndex]
+  ? { period: "LIVE", metric: LIVE_HEADERS[columnIndex] }
+  : null;
 
 const rgb = (color: number[] | undefined, fallback: string) =>
   color ? `rgb(${color[0]} ${color[1]} ${color[2]})` : fallback;
@@ -163,11 +169,11 @@ export default function Home() {
     if (isHeaderRow(cells)) return [];
     const totalKey = cells.slice(0, 4).find((cell) => cell.v?.endsWith("_TOTALS"))?.v;
     if (totalKey && CATEGORY_KEYS[totalKey]) activeCategory = CATEGORY_KEYS[totalKey];
-    return [{ cells, sourceRowIndex, isHeader: false, category: activeCategory }];
+    return [{ cells, sourceRowIndex, isHeader: false, isTotal: Boolean(totalKey), category: activeCategory }];
   });
   const renderRows = [
     ...(headerRowIndex >= 0
-      ? [{ cells: usedRows[headerRowIndex], sourceRowIndex: headerRowIndex, isHeader: true, category: null }]
+      ? [{ cells: usedRows[headerRowIndex], sourceRowIndex: headerRowIndex, isHeader: true, isTotal: false, category: null }]
       : []),
     ...categorizedRows.filter((row) => selectedCategory === "all" || row.category === selectedCategory),
   ].map((row) => ({ ...row, cells: prepareRow(row.cells, row.isHeader) }));
@@ -192,10 +198,13 @@ export default function Home() {
       const cell = row[columnIndex];
       if (!cell) return;
       const headerParts = isHeader ? datedHeaderFor(cell, columnIndex) : null;
+      const liveParts = isHeader ? liveHeaderFor(columnIndex) : null;
       const lines = headerParts
         ? [headerParts.period, headerParts.metric, headerParts.date]
+        : liveParts
+          ? [liveParts.period, liveParts.metric]
         : [String(cell.v ?? "").replace(/\s+/g, " ")];
-      const fontSize = headerParts ? 7 : cell.fs ?? 9;
+      const fontSize = headerParts || liveParts ? 7 : cell.fs ?? 9;
       lines.forEach((line) => {
         widest = Math.max(widest, line.length * fontSize * 0.62 + 9);
       });
@@ -281,8 +290,9 @@ export default function Home() {
 
   const gridStyle = {
     "--sheet-scale": zoomLevel / 100,
+    "--header-height": `${rows[headerRowIndex]}px`,
     gridTemplateColumns: visibleColumns.map((index) => `calc(${contentWidths[index]}px * var(--sheet-scale))`).join(" "),
-  } satisfies CSSProperties & { "--sheet-scale": number };
+  } satisfies CSSProperties & { "--sheet-scale": number; "--header-height": string };
 
   const applyZoom = (level: number) => {
     zoomRef.current = level;
@@ -337,12 +347,13 @@ export default function Home() {
           aria-rowcount={renderRows.length}
           aria-colcount={visibleColumns.length}
         >
-          {renderRows.map(({ cells: row, sourceRowIndex, isHeader }) => (
+          {renderRows.map(({ cells: row, sourceRowIndex, isHeader, isTotal }) => (
             <div className="sheet-row" role="row" key={`row-${sourceRowIndex}`}>
               {visibleColumns.map((columnIndex) => {
                 const cell = row[columnIndex];
                 const image = columnIndex === 0 ? images[String(sourceRowIndex)] : undefined;
                 const datedHeader = isHeader ? datedHeaderFor(cell, columnIndex) : null;
+                const liveHeader = isHeader ? liveHeaderFor(columnIndex) : null;
                 const cellStyle = {
                   height: `calc(${rows[sourceRowIndex]}px * var(--sheet-scale))`,
                   width: `calc(${contentWidths[columnIndex]}px * var(--sheet-scale))`,
@@ -359,11 +370,11 @@ export default function Home() {
                 } satisfies CSSProperties;
                 return (
                   <div
-                    className={`sheet-cell${isHeader ? " header-cell" : ""}${columnIndex === 0 ? " frozen-cell" : ""}`}
+                    className={`sheet-cell${isHeader ? " header-cell" : ""}${isTotal ? " total-cell" : ""}${columnIndex === 0 ? " frozen-cell" : ""}`}
                     key={`${sourceRowIndex}-${columnIndex}`}
                     style={cellStyle}
                     role={isHeader ? "columnheader" : "cell"}
-                    title={datedHeader ? `${datedHeader.period}\n${datedHeader.metric}\n${datedHeader.date}` : cell.v || undefined}
+                    title={datedHeader ? `${datedHeader.period}\n${datedHeader.metric}\n${datedHeader.date}` : liveHeader ? `${liveHeader.period}\n${liveHeader.metric}` : cell.v || undefined}
                   >
                     {isHeader && columnIndex === 0 ? (
                       <button
@@ -376,6 +387,11 @@ export default function Home() {
                         <span className="menu-trigger-icon" aria-hidden="true">☰</span>
                         <span>Filters</span>
                       </button>
+                    ) : liveHeader ? (
+                      <span className="live-header-value">
+                        <span className="live-header-period">{liveHeader.period}</span>
+                        <span className="live-header-metric">{liveHeader.metric}</span>
+                      </span>
                     ) : datedHeader ? (
                       <span className="dated-header-value">
                         <span className="dated-header-period">{datedHeader.period}</span>

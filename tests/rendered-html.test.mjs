@@ -12,9 +12,9 @@ test("publishes the filter and zoom menu with cache-safe assets", async () => {
     readProjectFile("docs/app.js"),
   ]);
 
-  assert.match(html, /ACCOUNTING_ALL_PERIODS_V2 — Content-Fit Scaling/);
-  assert.match(html, /styles\.css\?v=6/);
-  assert.match(html, /app\.js\?v=6/);
+  assert.match(html, /ACCOUNTING_ALL_PERIODS_V2 — Sticky Totals \+ Correct Headers/);
+  assert.match(html, /styles\.css\?v=7/);
+  assert.match(html, /app\.js\?v=7/);
   assert.equal((html.match(/data-period=/g) ?? []).length, 9);
   assert.equal((html.match(/data-category=/g) ?? []).length, 4);
   assert.equal((html.match(/data-layout=/g) ?? []).length, 2);
@@ -23,15 +23,32 @@ test("publishes the filter and zoom menu with cache-safe assets", async () => {
   assert.match(javascript, /PERIOD_STARTS=\[6,24,42,60,78,96,114,132\]/);
   assert.match(javascript, /METRICS_PER_PERIOD=18/);
   assert.match(javascript, /metricColumns\.push\(periodStart\+metricOffset\)/);
-  assert.match(javascript, /period:'1DAY',date:'09jun2026'/);
+  assert.match(javascript, /period:'1d',date:'15aug2026'/);
   assert.match(javascript, /period:'RANGE',date:'07jun2026_09jun2026'/);
   assert.match(javascript, /period:'365DAYS',date:'10jun2025_09jun2026'/);
-  assert.match(javascript, /'SALES_\$':'SALES'/);
+  assert.match(javascript, /METRIC_HEADERS=\['PRONE','SALES\$','ADS\$','SALESQTY','CTR','CPC','ACOS','TACOS','REFUNQTY','REFUN\$','VELDAYS','VELNEED','PROMO','REIMB','PRA\+P','PRALL','NETPAY','SHIP'\]/);
   assert.match(css, /\.menu-backdrop\[hidden\]\s*\{[^}]*display:\s*none\s*!important/s);
   assert.match(css, /\.layout-option\.selected/);
   assert.match(css, /\.category-option\.selected/);
   assert.match(css, /\.apply-view-button/);
   assert.match(css, /\.dated-header-date/);
+});
+
+test("uses exact LIVE and 1d headers and pins each total beneath the header", async () => {
+  const [css, javascript] = await Promise.all([
+    readProjectFile("docs/styles.css"),
+    readProjectFile("docs/app.js"),
+  ]);
+
+  assert.match(javascript, /LIVE_HEADERS=\{2:'PRICE',3:'COG',4:'BSR',5:'STOCK'\}/);
+  assert.match(javascript, /liveHeaderFor=ci=>/);
+  assert.match(javascript, /className='live-header-value'/);
+  assert.match(javascript, /isTotal:Boolean\(totalKey\)/);
+  assert.match(javascript, /isTotal\?' total-cell':''/);
+  assert.match(javascript, /--header-height/);
+  assert.match(css, /\.sheet-cell\.total-cell\s*\{[^}]*position:\s*sticky[^}]*top:\s*calc\(var\(--header-height\) \* var\(--sheet-scale\)\)/s);
+  assert.match(css, /\.live-header-value\s*\{[^}]*flex-direction:\s*column/s);
+  assert.match(css, /\.dated-header-value\s*\{[^}]*flex-direction:\s*column/s);
 });
 
 test("offers zoom-out-first controls and scales only the spreadsheet", async () => {
