@@ -43,15 +43,15 @@ const html = `<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>ACCOUNTING_ALL_PERIODS_V2 — Category + Period Menu</title>
-  <meta name="description" content="Public read-only VLADBOT accounting view with independent product-category and reporting-period filters.">
-  <meta property="og:title" content="ACCOUNTING_ALL_PERIODS_V2 — Category + Period Menu">
-  <meta property="og:description" content="Choose Pistachio, Kataifi, Chocos, and any reporting period independently.">
+  <title>ACCOUNTING_ALL_PERIODS_V2 — Filters + Zoom</title>
+  <meta name="description" content="Public read-only VLADBOT accounting view with independent category, period, layout, and spreadsheet zoom controls.">
+  <meta property="og:title" content="ACCOUNTING_ALL_PERIODS_V2 — Filters + Zoom">
+  <meta property="og:description" content="Choose a product category and period, then zoom out to see more of the accounting sheet.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="og.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#10162c">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
   <main class="workbook-shell">
@@ -70,6 +70,21 @@ const html = `<!doctype html>
         <div class="category-grid" role="group" aria-label="Product category">${categoryButtons}</div>
         <div class="menu-divider period-divider"><span>Reporting period</span></div>
         <div class="period-grid">${periodButtons}</div>
+        <div class="menu-divider zoom-divider"><span>Spreadsheet zoom</span></div>
+        <section class="zoom-panel" aria-label="Spreadsheet zoom controls">
+          <div class="zoom-stepper">
+            <button id="zoom-out" class="zoom-step-button" type="button" aria-label="Zoom out"><span aria-hidden="true">−</span></button>
+            <output id="zoom-value" class="zoom-value" aria-live="polite">100%</output>
+            <button id="zoom-in" class="zoom-step-button" type="button" aria-label="Zoom in"><span aria-hidden="true">+</span></button>
+          </div>
+          <div class="zoom-presets" role="group" aria-label="Zoom presets">
+            <button class="zoom-preset" type="button" data-zoom="40" aria-pressed="false">40%</button>
+            <button class="zoom-preset" type="button" data-zoom="60" aria-pressed="false">60%</button>
+            <button class="zoom-preset" type="button" data-zoom="80" aria-pressed="false">80%</button>
+            <button class="zoom-preset selected" type="button" data-zoom="100" aria-pressed="true">100%</button>
+          </div>
+          <p>Zoom out to fit more products and columns on screen.</p>
+        </section>
         <div class="menu-divider layout-divider"><span>Column order</span></div>
         <div class="layout-switch" role="group" aria-label="Column order">
           <button class="layout-option selected" type="button" data-layout="metric" aria-pressed="true">
@@ -79,12 +94,12 @@ const html = `<!doctype html>
             <span>By period</span><small>All columns for each period together</small>
           </button>
         </div>
-        <p id="current-period" class="current-period">Showing All products · All periods · By metric</p>
+        <p id="current-period" class="current-period">Showing All products · All periods · By metric · 100% zoom</p>
         <button id="apply-view" class="apply-view-button" type="button">Open this view</button>
       </aside>
     </div>
   </main>
-  <script src="app.js?v=2" defer></script>
+  <script src="app.js?v=3" defer></script>
 </body>
 </html>`;
 
@@ -96,6 +111,7 @@ const CATEGORIES=${JSON.stringify(categories)};
 const RANGES={"1d":[6,23],range:[24,41],"7d":[42,59],"30d":[60,77],"60d":[78,95],"90d":[96,113],"180d":[114,131],"365d":[132,149]};
 const PERIOD_STARTS=[6,24,42,60,78,96,114,132];
 const METRICS_PER_PERIOD=18;
+const ZOOM_STEPS=[40,50,60,70,80,90,100,110,125,150];
 const DATED_PERIODS=[{period:'1DAY',date:'09jun2026'},{period:'RANGE',date:'07jun2026_09jun2026'},{period:'7DAYS',date:'03jun2026_09jun2026'},{period:'30DAYS',date:'11may2026_09jun2026'},{period:'60DAYS',date:'11apr2026_09jun2026'},{period:'90DAYS',date:'12mar2026_09jun2026'},{period:'180DAYS',date:'12dec2025_09jun2026'},{period:'365DAYS',date:'10jun2025_09jun2026'}];
 const METRIC_LABELS={'SALES_$':'SALES','ADS_$':'ADS'};
 const rgb=(c,f)=>c?'rgb('+c[0]+' '+c[1]+' '+c[2]+')':f;
@@ -113,8 +129,8 @@ Promise.all([fetch('sheet-data.json').then(r=>r.json()),fetch('sheet-layout.json
   const usedRows=sheet.data.slice(0,lastUsedRow+1),headerRowIndex=usedRows.findIndex(isHeaderRow),headerEntry=headerRowIndex>=0?{row:prepareRow(usedRows[headerRowIndex],true),sourceRowIndex:headerRowIndex,isHeader:true,category:null}:null;
   let activeCategory=null;
   const categorizedRows=usedRows.flatMap((row,sourceRowIndex)=>{if(isHeaderRow(row))return[];const totalCell=row.slice(0,4).find(cell=>cell.v&&cell.v.endsWith('_TOTALS')),totalKey=totalCell&&totalCell.v;if(totalKey&&CATEGORY_KEYS[totalKey])activeCategory=CATEGORY_KEYS[totalKey];return[{row:prepareRow(row,false),sourceRowIndex,isHeader:false,category:activeCategory}]});
-  const mount=document.getElementById('sheet'),backdrop=document.getElementById('menu-backdrop'),closeButton=document.getElementById('menu-close'),applyButton=document.getElementById('apply-view'),status=document.getElementById('current-period'),categoryLabel=document.getElementById('selected-category-label'),periodLabel=document.getElementById('selected-period-label');
-  let selectedPeriod='all',selectedCategory='all',columnLayout='metric',trigger;
+  const mount=document.getElementById('sheet'),backdrop=document.getElementById('menu-backdrop'),closeButton=document.getElementById('menu-close'),applyButton=document.getElementById('apply-view'),status=document.getElementById('current-period'),categoryLabel=document.getElementById('selected-category-label'),periodLabel=document.getElementById('selected-period-label'),zoomOutButton=document.getElementById('zoom-out'),zoomInButton=document.getElementById('zoom-in'),zoomValue=document.getElementById('zoom-value');
+  let selectedPeriod='all',selectedCategory='all',columnLayout='metric',zoomLevel=100,trigger;
   const visibleColumns=()=>{
     const base=[0,1,2,3,4,5];
     if(selectedPeriod!=='all')return[...base,...Array.from({length:RANGES[selectedPeriod][1]-RANGES[selectedPeriod][0]+1},(_,i)=>RANGES[selectedPeriod][0]+i)];
@@ -125,12 +141,14 @@ Promise.all([fetch('sheet-data.json').then(r=>r.json()),fetch('sheet-layout.json
     }
     return[...base,...metricColumns];
   };
-  const updateStatus=()=>{const periodName=PERIODS.find(p=>p[0]===selectedPeriod)[1],categoryName=CATEGORIES.find(c=>c[0]===selectedCategory)[1];periodLabel.textContent=periodName;categoryLabel.textContent=categoryName;status.textContent='Showing '+categoryName+' · '+periodName+' · By '+(columnLayout==='metric'?'metric':'period')};
+  const updateStatus=()=>{const periodName=PERIODS.find(p=>p[0]===selectedPeriod)[1],categoryName=CATEGORIES.find(c=>c[0]===selectedCategory)[1];periodLabel.textContent=periodName;categoryLabel.textContent=categoryName;status.textContent='Showing '+categoryName+' · '+periodName+' · By '+(columnLayout==='metric'?'metric':'period')+' · '+zoomLevel+'% zoom'};
+  const updateZoomControls=()=>{const zoomIndex=ZOOM_STEPS.indexOf(zoomLevel);zoomValue.textContent=zoomLevel+'%';zoomOutButton.disabled=zoomIndex===0;zoomInButton.disabled=zoomIndex===ZOOM_STEPS.length-1;document.querySelectorAll('[data-zoom]').forEach(item=>{const active=Number(item.dataset.zoom)===zoomLevel;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active))})};
+  const setZoom=level=>{zoomLevel=level;updateZoomControls();updateStatus();requestAnimationFrame(render)};
   const openMenu=()=>{backdrop.hidden=false;backdrop.setAttribute('aria-hidden','false');requestAnimationFrame(()=>backdrop.classList.add('open'));trigger.setAttribute('aria-expanded','true');closeButton.focus()};
   const closeMenu=()=>{backdrop.classList.remove('open');backdrop.hidden=true;backdrop.setAttribute('aria-hidden','true');trigger.setAttribute('aria-expanded','false');trigger.focus()};
   const render=()=>{
     const visible=visibleColumns(),filteredRows=categorizedRows.filter(entry=>selectedCategory==='all'||entry.category===selectedCategory),renderRows=[...(headerEntry?[headerEntry]:[]),...filteredRows],grid=document.createElement('div');
-    grid.className='sheet-grid';grid.setAttribute('role','table');grid.setAttribute('aria-rowcount',renderRows.length);grid.setAttribute('aria-colcount',visible.length);grid.style.gridTemplateColumns=visible.map(i=>columns[i]+'px').join(' ');
+    grid.className='sheet-grid';grid.setAttribute('role','table');grid.setAttribute('aria-rowcount',renderRows.length);grid.setAttribute('aria-colcount',visible.length);grid.style.gridTemplateColumns=visible.map(i=>columns[i]+'px').join(' ');grid.style.zoom=String(zoomLevel/100);
     renderRows.forEach(({row,sourceRowIndex,isHeader})=>visible.forEach(ci=>{
       const cell=row[ci],headerParts=isHeader?datedHeaderFor(cell,ci):null,el=document.createElement('div');el.className='sheet-cell'+(isHeader?' header-cell':'')+(ci===0?' frozen-cell':'');el.setAttribute('role',isHeader?'columnheader':'cell');
       Object.assign(el.style,{height:rows[sourceRowIndex]+'px',width:columns[ci]+'px',backgroundColor:rgb(cell.bg,'#fff'),color:rgb(cell.fg,'#111'),fontSize:(cell.fs||9)+'px',fontWeight:cell.b?'700':'400',fontStyle:cell.it?'italic':'normal',textDecoration:cell.u?'underline':'none',justifyContent:align(cell.h),alignItems:valign(cell.va),textAlign:textalign(cell.h),whiteSpace:cell.w==='WRAP'?'pre-line':'pre'});
@@ -144,9 +162,12 @@ Promise.all([fetch('sheet-data.json').then(r=>r.json()),fetch('sheet-layout.json
   };
   document.querySelectorAll('[data-category]').forEach(button=>button.addEventListener('click',()=>{selectedCategory=button.dataset.category;document.querySelectorAll('[data-category]').forEach(item=>{const active=item.dataset.category===selectedCategory;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active))});updateStatus();requestAnimationFrame(render)}));
   document.querySelectorAll('[data-period]').forEach(button=>button.addEventListener('click',()=>{selectedPeriod=button.dataset.period;document.querySelectorAll('[data-period]').forEach(item=>{const active=item.dataset.period===selectedPeriod;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active))});updateStatus();requestAnimationFrame(render)}));
+  zoomOutButton.addEventListener('click',()=>{const zoomIndex=ZOOM_STEPS.indexOf(zoomLevel);setZoom(ZOOM_STEPS[Math.max(0,zoomIndex-1)])});
+  zoomInButton.addEventListener('click',()=>{const zoomIndex=ZOOM_STEPS.indexOf(zoomLevel);setZoom(ZOOM_STEPS[Math.min(ZOOM_STEPS.length-1,zoomIndex+1)])});
+  document.querySelectorAll('[data-zoom]').forEach(button=>button.addEventListener('click',()=>setZoom(Number(button.dataset.zoom))));
   document.querySelectorAll('[data-layout]').forEach(button=>button.addEventListener('click',()=>{columnLayout=button.dataset.layout;document.querySelectorAll('[data-layout]').forEach(item=>{const active=item.dataset.layout===columnLayout;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active))});updateStatus();requestAnimationFrame(render)}));
   backdrop.addEventListener('mousedown',event=>{if(event.target===backdrop)closeMenu()});closeButton.addEventListener('click',closeMenu);applyButton.addEventListener('click',closeMenu);document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!backdrop.hidden)closeMenu()});
-  render();
+  updateZoomControls();render();
 }).catch(error=>{document.querySelector('.loading').textContent='Unable to load the accounting sheet.';console.error(error)});`;
 
 fs.writeFileSync(path.join(docs, "index.html"), html);

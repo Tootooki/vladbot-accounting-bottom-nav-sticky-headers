@@ -70,6 +70,8 @@ const PERIOD_RANGES: Record<Exclude<PeriodKey, "all">, [number, number]> = {
 
 const PERIOD_STARTS = [6, 24, 42, 60, 78, 96, 114, 132];
 const METRICS_PER_PERIOD = 18;
+const ZOOM_STEPS = [40, 50, 60, 70, 80, 90, 100, 110, 125, 150] as const;
+const ZOOM_PRESETS = [40, 60, 80, 100] as const;
 
 const datedHeaderFor = (cell: Cell, columnIndex: number) => {
   if (columnIndex < 6) return null;
@@ -129,6 +131,7 @@ export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState<CategoryKey>("all");
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodKey>("all");
   const [columnLayout, setColumnLayout] = useState<ColumnLayout>("metric");
+  const [zoomLevel, setZoomLevel] = useState<number>(100);
   const viewportRef = useRef<HTMLElement>(null);
   const columns = layout.columnWidths as number[];
   const rows = layout.rowHeights as number[];
@@ -180,7 +183,12 @@ export default function Home() {
 
   const gridStyle = {
     gridTemplateColumns: visibleColumns.map((index) => `${columns[index]}px`).join(" "),
+    zoom: zoomLevel / 100,
   } satisfies CSSProperties;
+
+  const zoomIndex = ZOOM_STEPS.findIndex((level) => level === zoomLevel);
+  const zoomOut = () => setZoomLevel(ZOOM_STEPS[Math.max(0, zoomIndex - 1)]);
+  const zoomIn = () => setZoomLevel(ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, zoomIndex + 1)]);
 
   const choosePeriod = (period: PeriodKey) => {
     setSelectedPeriod(period);
@@ -332,6 +340,45 @@ export default function Home() {
               ))}
             </div>
 
+            <div className="menu-divider zoom-divider"><span>Spreadsheet zoom</span></div>
+            <section className="zoom-panel" aria-label="Spreadsheet zoom controls">
+              <div className="zoom-stepper">
+                <button
+                  className="zoom-step-button"
+                  type="button"
+                  aria-label="Zoom out"
+                  disabled={zoomIndex === 0}
+                  onClick={zoomOut}
+                >
+                  <span aria-hidden="true">−</span>
+                </button>
+                <output className="zoom-value" aria-live="polite">{zoomLevel}%</output>
+                <button
+                  className="zoom-step-button"
+                  type="button"
+                  aria-label="Zoom in"
+                  disabled={zoomIndex === ZOOM_STEPS.length - 1}
+                  onClick={zoomIn}
+                >
+                  <span aria-hidden="true">+</span>
+                </button>
+              </div>
+              <div className="zoom-presets" role="group" aria-label="Zoom presets">
+                {ZOOM_PRESETS.map((level) => (
+                  <button
+                    className={`zoom-preset${zoomLevel === level ? " selected" : ""}`}
+                    type="button"
+                    aria-pressed={zoomLevel === level}
+                    key={level}
+                    onClick={() => setZoomLevel(level)}
+                  >
+                    {level}%
+                  </button>
+                ))}
+              </div>
+              <p>Zoom out to fit more products and columns on screen.</p>
+            </section>
+
             <div className="menu-divider layout-divider"><span>Column order</span></div>
             <div className="layout-switch" role="group" aria-label="Column order">
               <button
@@ -355,7 +402,7 @@ export default function Home() {
             </div>
 
             <p className="current-period">
-              Showing {CATEGORIES.find((category) => category.key === selectedCategory)?.label} · {PERIODS.find((period) => period.key === selectedPeriod)?.label} · {columnLayout === "metric" ? "By metric" : "By period"}
+              Showing {CATEGORIES.find((category) => category.key === selectedCategory)?.label} · {PERIODS.find((period) => period.key === selectedPeriod)?.label} · {columnLayout === "metric" ? "By metric" : "By period"} · {zoomLevel}% zoom
             </p>
             <button className="apply-view-button" type="button" onClick={() => setMenuOpen(false)}>
               Open this view

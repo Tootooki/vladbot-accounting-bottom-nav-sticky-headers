@@ -5,16 +5,16 @@ import test from "node:test";
 const projectRoot = new URL("../", import.meta.url);
 const readProjectFile = (relativePath) => readFile(new URL(relativePath, projectRoot), "utf8");
 
-test("publishes the category and period menu with cache-safe assets", async () => {
+test("publishes the filter and zoom menu with cache-safe assets", async () => {
   const [html, css, javascript] = await Promise.all([
     readProjectFile("docs/index.html"),
     readProjectFile("docs/styles.css"),
     readProjectFile("docs/app.js"),
   ]);
 
-  assert.match(html, /ACCOUNTING_ALL_PERIODS_V2 — Category \+ Period Menu/);
-  assert.match(html, /styles\.css\?v=2/);
-  assert.match(html, /app\.js\?v=2/);
+  assert.match(html, /ACCOUNTING_ALL_PERIODS_V2 — Filters \+ Zoom/);
+  assert.match(html, /styles\.css\?v=3/);
+  assert.match(html, /app\.js\?v=3/);
   assert.equal((html.match(/data-period=/g) ?? []).length, 9);
   assert.equal((html.match(/data-category=/g) ?? []).length, 4);
   assert.equal((html.match(/data-layout=/g) ?? []).length, 2);
@@ -32,6 +32,26 @@ test("publishes the category and period menu with cache-safe assets", async () =
   assert.match(css, /\.category-option\.selected/);
   assert.match(css, /\.apply-view-button/);
   assert.match(css, /\.dated-header-date/);
+});
+
+test("offers zoom-out-first controls and scales only the spreadsheet", async () => {
+  const [html, css, javascript] = await Promise.all([
+    readProjectFile("docs/index.html"),
+    readProjectFile("docs/styles.css"),
+    readProjectFile("docs/app.js"),
+  ]);
+
+  assert.match(html, /id="zoom-out"/);
+  assert.match(html, /id="zoom-in"/);
+  assert.equal((html.match(/data-zoom=/g) ?? []).length, 4);
+  assert.match(html, /data-zoom="40"/);
+  assert.match(html, /data-zoom="100"/);
+  assert.match(javascript, /ZOOM_STEPS=\[40,50,60,70,80,90,100,110,125,150\]/);
+  assert.match(javascript, /grid\.style\.zoom=String\(zoomLevel\/100\)/);
+  assert.match(javascript, /setZoom\(ZOOM_STEPS\[Math\.max\(0,zoomIndex-1\)\]\)/);
+  assert.match(javascript, /setZoom\(ZOOM_STEPS\[Math\.min\(ZOOM_STEPS\.length-1,zoomIndex\+1\)\]\)/);
+  assert.match(css, /\.zoom-step-button/);
+  assert.match(css, /\.zoom-preset\.selected/);
 });
 
 test("filters categories and periods independently", async () => {
