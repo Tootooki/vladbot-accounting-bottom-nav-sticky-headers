@@ -8,18 +8,18 @@ export async function generateMetadata(): Promise<Metadata> {
   const protocol = requestHeaders.get("x-forwarded-proto") || (host.startsWith("localhost") ? "http" : "https");
   const origin = `${protocol}://${host}`;
   return {
-    title: "ACCOUNTING_ALL_PERIODS_V2 — Mobile + Desktop Views",
-    description: "Public read-only VLADBOT accounting view with instant 20% mobile and 100% desktop modes, filters, and manual zoom.",
+    title: "ACCOUNTING_ALL_PERIODS_V2 — Native Mobile + Full View",
+    description: "iPhone-first VLADBOT accounting view with finger-centered pinch zoom, automatic fit, and a complete all-column view.",
     openGraph: {
-      title: "ACCOUNTING_ALL_PERIODS_V2 — Mobile + Desktop Views",
-      description: "Switch between a zoomed-out mobile view and the full-size desktop accounting sheet.",
+      title: "ACCOUNTING_ALL_PERIODS_V2 — Native Mobile + Full View",
+      description: "Open Kataifi 1 Day by default, pan naturally, pinch around your fingers, or fit every column on screen.",
       type: "website",
       images: [{ url: `${origin}/og.png`, width: 1716, height: 916, alt: "VLADBOT all-period accounting sheet" }],
     },
     twitter: {
       card: "summary_large_image",
-      title: "ACCOUNTING_ALL_PERIODS_V2 — Mobile + Desktop Views",
-      description: "Switch between a zoomed-out mobile view and the full-size desktop accounting sheet.",
+      title: "ACCOUNTING_ALL_PERIODS_V2 — Native Mobile + Full View",
+      description: "Open Kataifi 1 Day by default, pan naturally, pinch around your fingers, or fit every column on screen.",
       images: [`${origin}/og.png`],
     },
   };

@@ -12,9 +12,9 @@ test("publishes the filter and zoom menu with cache-safe assets", async () => {
     readProjectFile("docs/app.js"),
   ]);
 
-  assert.match(html, /ACCOUNTING_ALL_PERIODS_V2 — Mobile \+ Desktop Views/);
-  assert.match(html, /styles\.css\?v=4/);
-  assert.match(html, /app\.js\?v=4/);
+  assert.match(html, /ACCOUNTING_ALL_PERIODS_V2 — Native Mobile \+ Full View/);
+  assert.match(html, /styles\.css\?v=5/);
+  assert.match(html, /app\.js\?v=5/);
   assert.equal((html.match(/data-period=/g) ?? []).length, 9);
   assert.equal((html.match(/data-category=/g) ?? []).length, 4);
   assert.equal((html.match(/data-layout=/g) ?? []).length, 2);
@@ -47,31 +47,50 @@ test("offers zoom-out-first controls and scales only the spreadsheet", async () 
   assert.match(html, /data-zoom="20"/);
   assert.match(html, /data-zoom="40"/);
   assert.match(html, /data-zoom="100"/);
-  assert.match(javascript, /ZOOM_STEPS=\[20,25,30,40,50,60,70,80,90,100,110,125,150\]/);
+  assert.match(javascript, /ZOOM_STEPS=\[5,8,10,12,15,20,25,30,40,50,60,70,80,90,100,110,125,150,175,200\]/);
   assert.match(javascript, /grid\.style\.zoom=String\(zoomLevel\/100\)/);
-  assert.match(javascript, /setZoom\(ZOOM_STEPS\[Math\.max\(0,zoomIndex-1\)\]\)/);
-  assert.match(javascript, /setZoom\(ZOOM_STEPS\[Math\.min\(ZOOM_STEPS\.length-1,zoomIndex\+1\)\]\)/);
+  assert.match(javascript, /find\(level=>level<zoomLevel\)\|\|2/);
+  assert.match(javascript, /find\(level=>level>zoomLevel\)\|\|300/);
   assert.match(css, /\.zoom-step-button/);
   assert.match(css, /\.zoom-preset\.selected/);
 });
 
-test("switches instantly between mobile and desktop views", async () => {
+test("supports mobile, desktop, and full-width views", async () => {
   const [html, css, javascript] = await Promise.all([
     readProjectFile("docs/index.html"),
     readProjectFile("docs/styles.css"),
     readProjectFile("docs/app.js"),
   ]);
 
-  assert.equal((html.match(/data-view-mode=/g) ?? []).length, 2);
+  assert.equal((html.match(/data-view-mode=/g) ?? []).length, 3);
   assert.match(html, /data-view-mode="mobile"/);
   assert.match(html, /data-view-mode="desktop"/);
-  assert.match(javascript, /zoomLevel=mode==='mobile'\?20:100/);
-  assert.match(javascript, /mount\.classList\.toggle\('mobile-view',viewMode==='mobile'\)/);
+  assert.match(html, /data-view-mode="full"/);
+  assert.match(javascript, /if\(mode==='full'\)\{selectedPeriod='all';syncPeriodButtons\(\)\}/);
+  assert.match(javascript, /fitCurrentView=/);
+  assert.match(javascript, /mount\.classList\.toggle\('mobile-view',viewMode!=='desktop'\)/);
   assert.match(javascript, /mount\.scrollTo\(\{left:0,top:0,behavior:'smooth'\}\)/);
   assert.match(css, /\.sheet-viewport\.mobile-view/);
-  assert.match(css, /touch-action:\s*pan-x pan-y pinch-zoom/);
+  assert.match(css, /touch-action:\s*pan-x pan-y/);
   assert.match(css, /overscroll-behavior:\s*auto/);
   assert.match(css, /\.view-mode-button\.selected/);
+});
+
+test("starts on Kataifi one day and implements finger-centered pinch zoom", async () => {
+  const [html, javascript] = await Promise.all([
+    readProjectFile("docs/index.html"),
+    readProjectFile("docs/app.js"),
+  ]);
+
+  assert.match(html, /data-category="kataifi" aria-pressed="true"/);
+  assert.match(html, /data-period="1d" aria-pressed="true"/);
+  assert.match(javascript, /selectedPeriod='1d',selectedCategory='kataifi'/);
+  assert.match(javascript, /touchstart/);
+  assert.match(javascript, /touchmove/);
+  assert.match(javascript, /event\.preventDefault\(\)/);
+  assert.match(javascript, /contentX:\(mount\.scrollLeft\+midpoint\.x\)\/scale/);
+  assert.match(javascript, /mount\.scrollLeft=pinchStart\.contentX\*scale-midpoint\.x/);
+  assert.match(javascript, /Math\.max\(2,Math\.min\(300/);
 });
 
 test("filters categories and periods independently", async () => {
@@ -84,7 +103,7 @@ test("filters categories and periods independently", async () => {
   assert.match(html, /data-category="choco"/);
   assert.match(html, /data-period="1d"/);
   assert.match(html, /data-period="7d"/);
-  assert.match(javascript, /selectedCategory='all',columnLayout='metric'/);
+  assert.match(javascript, /selectedCategory='kataifi',columnLayout='metric'/);
   assert.match(javascript, /selectedCategory==='all'\|\|entry\.category===selectedCategory/);
   assert.match(javascript, /selectedPeriod!=='all'/);
   assert.match(javascript, /CATEGORY_KEYS=\{PISTACHIO_TOTALS:'pistachio',KATAIFI_TOTALS:'kataifi',CHOCO_TOTALS:'choco'\}/);

@@ -25,8 +25,9 @@ body {
   overflow: auto;
   overscroll-behavior: auto;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-x pan-y pinch-zoom;
+  touch-action: pan-x pan-y;
   scroll-behavior: smooth;
+  overflow-anchor: none;
   scrollbar-color: #a9adb3 #f1f3f4;
 }
 
@@ -35,6 +36,7 @@ body {
   overscroll-behavior-block: auto;
   scroll-snap-type: none;
   cursor: grab;
+  scrollbar-width: thin;
 }
 
 .sheet-viewport.mobile-view:active {
@@ -226,7 +228,7 @@ body {
 
 .view-mode-switch {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin: 18px 0 16px;
 }
@@ -238,7 +240,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 12px 8px;
+  padding: 12px 5px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 16px;
   color: #dce4ff;
@@ -261,14 +263,15 @@ body {
 }
 
 .view-mode-button span {
-  font: 900 13px/1 Arial, Helvetica, sans-serif;
-  letter-spacing: 0.12em;
+  font: 900 12px/1 Arial, Helvetica, sans-serif;
+  letter-spacing: 0.08em;
 }
 
 .view-mode-button small {
   color: #aeb9d8;
-  font: 700 8px/1.2 Arial, Helvetica, sans-serif;
-  letter-spacing: 0.05em;
+  font: 700 7px/1.25 Arial, Helvetica, sans-serif;
+  letter-spacing: 0.025em;
+  text-align: center;
 }
 
 .view-mode-button.selected small {
@@ -700,6 +703,8 @@ body {
     border-radius: 0 24px 24px 0;
     padding: max(22px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom));
   }
+  .view-mode-switch { gap: 6px; }
+  .view-mode-button { min-height: 62px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -713,6 +718,7 @@ body {
   .layout-option,
   .zoom-step-button,
   .zoom-preset,
+  .view-mode-button,
   .apply-view-button { transition: none; }
 }
 

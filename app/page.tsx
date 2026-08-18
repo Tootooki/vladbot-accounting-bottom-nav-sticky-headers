@@ -21,7 +21,7 @@ type Cell = {
 type PeriodKey = "all" | "1d" | "range" | "7d" | "30d" | "60d" | "90d" | "180d" | "365d";
 type CategoryKey = "all" | "pistachio" | "kataifi" | "choco";
 type ColumnLayout = "period" | "metric";
-type ViewMode = "mobile" | "desktop" | "custom";
+type ViewMode = "mobile" | "desktop" | "full" | "custom";
 
 const CATEGORIES: Array<{ key: CategoryKey; label: string; detail: string; accent: string }> = [
   { key: "all", label: "All products", detail: "Pistachio, Kataifi & Chocos", accent: "#f8c94c" },
@@ -71,8 +71,8 @@ const PERIOD_RANGES: Record<Exclude<PeriodKey, "all">, [number, number]> = {
 
 const PERIOD_STARTS = [6, 24, 42, 60, 78, 96, 114, 132];
 const METRICS_PER_PERIOD = 18;
-const ZOOM_STEPS = [20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 110, 125, 150] as const;
-const ZOOM_PRESETS = [20, 40, 60, 80, 100] as const;
+const ZOOM_STEPS = [5, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200] as const;
+const ZOOM_PRESETS = [10, 20, 40, 60, 100] as const;
 
 const datedHeaderFor = (cell: Cell, columnIndex: number) => {
   if (columnIndex < 6) return null;
@@ -129,12 +129,14 @@ const prepareRow = (row: Cell[], isHeader: boolean) => {
 
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState<CategoryKey>("all");
-  const [selectedPeriod, setSelectedPeriod] = useState<PeriodKey>("all");
+  const [selectedCategory, setSelectedCategory] = useState<CategoryKey>("kataifi");
+  const [selectedPeriod, setSelectedPeriod] = useState<PeriodKey>("1d");
   const [columnLayout, setColumnLayout] = useState<ColumnLayout>("metric");
-  const [zoomLevel, setZoomLevel] = useState<number>(100);
-  const [viewMode, setViewMode] = useState<ViewMode>("desktop");
+  const [zoomLevel, setZoomLevel] = useState<number>(20);
+  const [viewMode, setViewMode] = useState<ViewMode>("mobile");
   const viewportRef = useRef<HTMLElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const zoomRef = useRef(zoomLevel);
   const columns = layout.columnWidths as number[];
   const rows = layout.rowHeights as number[];
   const images = layout.images as Record<string, string>;
@@ -183,22 +185,103 @@ export default function Home() {
     return [...baseColumns, ...metricColumns];
   }, [columnLayout, columns, selectedPeriod]);
 
+  const fittedZoomFor = (columnIndexes: number[]) => {
+    const availableWidth = viewportRef.current?.clientWidth ?? window.innerWidth;
+    const contentWidth = columnIndexes.reduce((total, index) => total + columns[index], 0);
+    return Math.max(2, Math.min(100, Math.floor((availableWidth / contentWidth) * 100)));
+  };
+
+  const fitCurrentView = () => {
+    const fittedZoom = fittedZoomFor(visibleColumns);
+    zoomRef.current = fittedZoom;
+    setZoomLevel(fittedZoom);
+  };
+
+  useEffect(() => {
+    zoomRef.current = zoomLevel;
+  }, [zoomLevel]);
+
+  useEffect(() => {
+    if (viewMode !== "mobile" && viewMode !== "full") return;
+    const refit = () => fitCurrentView();
+    refit();
+    window.addEventListener("resize", refit);
+    return () => window.removeEventListener("resize", refit);
+  }, [selectedPeriod, columnLayout, viewMode]);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    let pinchStart: { distance: number; zoom: number; contentX: number; contentY: number } | null = null;
+    const distance = (touches: TouchList) => Math.hypot(touches[1].clientX - touches[0].clientX, touches[1].clientY - touches[0].clientY);
+    const center = (touches: TouchList) => {
+      const bounds = viewport.getBoundingClientRect();
+      return {
+        x: (touches[0].clientX + touches[1].clientX) / 2 - bounds.left,
+        y: (touches[0].clientY + touches[1].clientY) / 2 - bounds.top,
+      };
+    };
+    const startPinch = (event: TouchEvent) => {
+      if (event.touches.length !== 2) return;
+      const midpoint = center(event.touches);
+      const scale = zoomRef.current / 100;
+      pinchStart = {
+        distance: distance(event.touches),
+        zoom: zoomRef.current,
+        contentX: (viewport.scrollLeft + midpoint.x) / scale,
+        contentY: (viewport.scrollTop + midpoint.y) / scale,
+      };
+    };
+    const movePinch = (event: TouchEvent) => {
+      if (!pinchStart || event.touches.length !== 2) return;
+      event.preventDefault();
+      const midpoint = center(event.touches);
+      const nextZoom = Math.max(2, Math.min(300, pinchStart.zoom * (distance(event.touches) / pinchStart.distance)));
+      const roundedZoom = Math.round(nextZoom * 10) / 10;
+      if (gridRef.current) gridRef.current.style.zoom = String(roundedZoom / 100);
+      zoomRef.current = roundedZoom;
+      setZoomLevel(roundedZoom);
+      setViewMode("custom");
+      const nextScale = roundedZoom / 100;
+      viewport.scrollLeft = pinchStart.contentX * nextScale - midpoint.x;
+      viewport.scrollTop = pinchStart.contentY * nextScale - midpoint.y;
+    };
+    const endPinch = (event: TouchEvent) => {
+      if (event.touches.length < 2) pinchStart = null;
+    };
+    viewport.addEventListener("touchstart", startPinch, { passive: true });
+    viewport.addEventListener("touchmove", movePinch, { passive: false });
+    viewport.addEventListener("touchend", endPinch, { passive: true });
+    viewport.addEventListener("touchcancel", endPinch, { passive: true });
+    return () => {
+      viewport.removeEventListener("touchstart", startPinch);
+      viewport.removeEventListener("touchmove", movePinch);
+      viewport.removeEventListener("touchend", endPinch);
+      viewport.removeEventListener("touchcancel", endPinch);
+    };
+  }, []);
+
   const gridStyle = {
     gridTemplateColumns: visibleColumns.map((index) => `${columns[index]}px`).join(" "),
     zoom: zoomLevel / 100,
   } satisfies CSSProperties;
 
-  const zoomIndex = ZOOM_STEPS.findIndex((level) => level === zoomLevel);
   const applyZoom = (level: number) => {
+    zoomRef.current = level;
     setZoomLevel(level);
-    setViewMode(level === 20 ? "mobile" : level === 100 ? "desktop" : "custom");
+    setViewMode(level === 100 ? "desktop" : "custom");
   };
-  const zoomOut = () => applyZoom(ZOOM_STEPS[Math.max(0, zoomIndex - 1)]);
-  const zoomIn = () => applyZoom(ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, zoomIndex + 1)]);
+  const zoomOut = () => applyZoom([...ZOOM_STEPS].reverse().find((level) => level < zoomLevel) ?? 2);
+  const zoomIn = () => applyZoom(ZOOM_STEPS.find((level) => level > zoomLevel) ?? 200);
 
   const chooseViewMode = (mode: Exclude<ViewMode, "custom">) => {
     setViewMode(mode);
-    setZoomLevel(mode === "mobile" ? 20 : 100);
+    if (mode === "desktop") {
+      zoomRef.current = 100;
+      setZoomLevel(100);
+    } else if (mode === "full") {
+      setSelectedPeriod("all");
+    }
     requestAnimationFrame(() => {
       viewportRef.current?.scrollTo({ left: 0, top: 0, behavior: "smooth" });
     });
@@ -227,8 +310,9 @@ export default function Home() {
 
   return (
     <main className="workbook-shell">
-      <section ref={viewportRef} className={`sheet-viewport ${viewMode === "mobile" ? "mobile-view" : "desktop-view"}`} aria-label={`${sheet.tab} spreadsheet`}>
+      <section ref={viewportRef} className={`sheet-viewport ${viewMode === "desktop" ? "desktop-view" : "mobile-view"}`} aria-label={`${sheet.tab} spreadsheet`}>
         <div
+          ref={gridRef}
           className="sheet-grid"
           style={gridStyle}
           role="table"
@@ -334,6 +418,15 @@ export default function Home() {
                 <span>DESKTOP</span>
                 <small>100% · standard view</small>
               </button>
+              <button
+                className={`view-mode-button${viewMode === "full" ? " selected" : ""}`}
+                type="button"
+                aria-pressed={viewMode === "full"}
+                onClick={() => chooseViewMode("full")}
+              >
+                <span>FULL</span>
+                <small>All columns · fit width</small>
+              </button>
             </div>
 
             <div className="selection-summary" aria-live="polite">
@@ -382,7 +475,7 @@ export default function Home() {
                   className="zoom-step-button"
                   type="button"
                   aria-label="Zoom out"
-                  disabled={zoomIndex === 0}
+                  disabled={zoomLevel <= 2}
                   onClick={zoomOut}
                 >
                   <span aria-hidden="true">−</span>
@@ -392,7 +485,7 @@ export default function Home() {
                   className="zoom-step-button"
                   type="button"
                   aria-label="Zoom in"
-                  disabled={zoomIndex === ZOOM_STEPS.length - 1}
+                  disabled={zoomLevel >= 300}
                   onClick={zoomIn}
                 >
                   <span aria-hidden="true">+</span>
@@ -411,7 +504,7 @@ export default function Home() {
                   </button>
                 ))}
               </div>
-              <p>Zoom out to fit more products and columns on screen.</p>
+              <p>Drag with one finger. Pinch with two fingers to zoom around the point you touch.</p>
             </section>
 
             <div className="menu-divider layout-divider"><span>Column order</span></div>
@@ -437,7 +530,7 @@ export default function Home() {
             </div>
 
             <p className="current-period">
-              {viewMode === "mobile" ? "Mobile" : viewMode === "desktop" ? "Desktop" : "Custom"} · Showing {CATEGORIES.find((category) => category.key === selectedCategory)?.label} · {PERIODS.find((period) => period.key === selectedPeriod)?.label} · {columnLayout === "metric" ? "By metric" : "By period"} · {zoomLevel}% zoom
+              {viewMode === "mobile" ? "Mobile" : viewMode === "desktop" ? "Desktop" : viewMode === "full" ? "Full" : "Custom"} · Showing {CATEGORIES.find((category) => category.key === selectedCategory)?.label} · {PERIODS.find((period) => period.key === selectedPeriod)?.label} · {columnLayout === "metric" ? "By metric" : "By period"} · {Math.round(zoomLevel)}% zoom
             </p>
             <button className="apply-view-button" type="button" onClick={() => setMenuOpen(false)}>
               Open this view
