@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>ACCOUNTING_ALL_PERIODS_V2 — Dated Headers</title>
-  <meta name="description" content="Public read-only VLADBOT accounting view with period, metric, and exact date headers.">
-  <meta property="og:title" content="ACCOUNTING_ALL_PERIODS_V2 — Dated Headers">
-  <meta property="og:description" content="VLADBOT accounting sheet with period, metric, and exact date headers">
+  <title>ACCOUNTING_ALL_PERIODS_V2 — Category + Period Menu</title>
+  <meta name="description" content="Public read-only VLADBOT accounting view with independent product-category and reporting-period filters.">
+  <meta property="og:title" content="ACCOUNTING_ALL_PERIODS_V2 — Category + Period Menu">
+  <meta property="og:description" content="Choose Pistachio, Kataifi, Chocos, and any reporting period independently.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="og.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#10162c">
-  <link rel="stylesheet" href="styles.css?v=1">
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <main class="workbook-shell">
@@ -22,14 +22,29 @@
     <div id="menu-backdrop" class="menu-backdrop" role="presentation" hidden>
       <aside class="period-menu" role="dialog" aria-modal="true" aria-labelledby="period-menu-title">
         <div class="period-menu-header">
-          <div><p class="period-menu-eyebrow">ACCOUNTING VIEW</p><h2 id="period-menu-title">View settings</h2></div>
+          <div><p class="period-menu-eyebrow">ACCOUNTING VIEW</p><h2 id="period-menu-title">Choose what to see</h2></div>
           <button id="menu-close" class="menu-close" type="button" aria-label="Close menu">×</button>
         </div>
-        <button class="period-option all-periods-option selected" type="button" data-period="all" aria-pressed="true">
-          <span>All periods</span><small>Combined view of every period</small>
-        </button>
-        <div class="menu-divider"><span>Individual periods</span></div>
+        <div class="selection-summary" aria-live="polite"><span id="selected-category-label">All products</span><b aria-hidden="true">+</b><span id="selected-period-label">All periods</span></div>
+        <div class="menu-divider"><span>Product category</span></div>
+        <div class="category-grid" role="group" aria-label="Product category">
+  <button class="category-option selected" type="button" data-category="all" aria-pressed="true">
+    <i style="background-color:#f8c94c" aria-hidden="true"></i><span>All products</span><small>Pistachio, Kataifi & Chocos</small>
+  </button>
+  <button class="category-option" type="button" data-category="pistachio" aria-pressed="false">
+    <i style="background-color:#87cf63" aria-hidden="true"></i><span>Pistachio</span><small>Pistachio products only</small>
+  </button>
+  <button class="category-option" type="button" data-category="kataifi" aria-pressed="false">
+    <i style="background-color:#ff9e5f" aria-hidden="true"></i><span>Kataifi</span><small>Kataifi products only</small>
+  </button>
+  <button class="category-option" type="button" data-category="choco" aria-pressed="false">
+    <i style="background-color:#c98cff" aria-hidden="true"></i><span>Chocos</span><small>Chocolate products only</small>
+  </button></div>
+        <div class="menu-divider period-divider"><span>Reporting period</span></div>
         <div class="period-grid">
+  <button class="period-option selected" type="button" data-period="all" aria-pressed="true">
+    <span>All periods</span><small>Combined view of every period</small>
+  </button>
   <button class="period-option" type="button" data-period="1d" aria-pressed="false">
     <span>1 Day</span><small>09jun2026</small>
   </button>
@@ -63,11 +78,11 @@
             <span>By period</span><small>All columns for each period together</small>
           </button>
         </div>
-        <p id="current-period" class="current-period">Showing: All periods · Grouped by metric</p>
-        <button id="menu-close-bottom" class="menu-close-secondary" type="button">Close menu</button>
+        <p id="current-period" class="current-period">Showing All products · All periods · By metric</p>
+        <button id="apply-view" class="apply-view-button" type="button">Open this view</button>
       </aside>
     </div>
   </main>
-  <script src="app.js?v=1" defer></script>
+  <script src="app.js?v=2" defer></script>
 </body>
 </html>

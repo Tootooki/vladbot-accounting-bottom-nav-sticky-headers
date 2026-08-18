@@ -164,8 +164,10 @@ body {
 
 .menu-trigger:focus-visible,
 .menu-close:focus-visible,
+.category-option:focus-visible,
 .period-option:focus-visible,
-.layout-option:focus-visible {
+.layout-option:focus-visible,
+.apply-view-button:focus-visible {
   outline: 3px solid #ffd84d;
   outline-offset: 2px;
 }
@@ -193,7 +195,7 @@ body {
 }
 
 .period-menu {
-  width: min(390px, calc(100vw - 20px));
+  width: min(430px, calc(100vw - 20px));
   height: 100%;
   overflow: auto;
   padding: 22px;
@@ -231,6 +233,35 @@ body {
   letter-spacing: -0.025em;
 }
 
+.selection-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  margin-bottom: 18px;
+  padding: 10px 14px;
+  border: 1px solid rgba(135, 174, 255, 0.34);
+  border-radius: 14px;
+  color: #f7f9ff;
+  background: rgba(44, 67, 140, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.selection-summary span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selection-summary b {
+  color: #7fa8ff;
+  font-size: 15px;
+}
+
 .menu-close {
   width: 36px;
   height: 36px;
@@ -255,6 +286,64 @@ body {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.category-option {
+  position: relative;
+  min-height: 82px;
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  grid-template-rows: auto auto;
+  align-content: center;
+  column-gap: 10px;
+  row-gap: 4px;
+  padding: 13px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  color: #f7f8ff;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.055);
+  cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.category-option:hover {
+  transform: translateY(-2px);
+  border-color: rgba(121, 156, 255, 0.75);
+  background: rgba(76, 103, 255, 0.17);
+}
+
+.category-option.selected {
+  border-color: #8cb2ff;
+  background: linear-gradient(135deg, rgba(33, 107, 255, 0.4), rgba(167, 66, 231, 0.28));
+  box-shadow: 0 10px 24px rgba(45, 70, 210, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.13);
+}
+
+.category-option i {
+  width: 10px;
+  height: 10px;
+  align-self: center;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.07), 0 0 14px currentColor;
+}
+
+.category-option span {
+  align-self: center;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.category-option small {
+  grid-column: 2;
+  color: #aeb7cc;
+  font-size: 10px;
+  line-height: 1.25;
 }
 
 .period-option {
@@ -342,6 +431,10 @@ body {
   margin-top: 20px;
 }
 
+.period-divider {
+  margin-top: 20px;
+}
+
 .layout-switch {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -397,33 +490,29 @@ body {
   text-align: center;
 }
 
-.menu-close-secondary {
+.apply-view-button {
   width: 100%;
   min-height: 48px;
   margin-top: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(145, 186, 255, 0.72);
   border-radius: 14px;
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.1);
+  background: linear-gradient(135deg, #247bff 0%, #6957ff 55%, #c148e8 100%);
+  box-shadow: 0 12px 28px rgba(59, 83, 226, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.26);
   font: 800 12px/1 Arial, Helvetica, sans-serif;
   letter-spacing: 0.03em;
   cursor: pointer;
   transition: background 160ms ease, transform 160ms ease, border-color 160ms ease;
 }
 
-.menu-close-secondary:hover {
+.apply-view-button:hover {
   transform: translateY(-1px);
   border-color: rgba(140, 178, 255, 0.8);
-  background: rgba(84, 117, 255, 0.24);
+  background: linear-gradient(135deg, #3989ff 0%, #7966ff 55%, #ce56ef 100%);
 }
 
-.menu-close-secondary:active {
+.apply-view-button:active {
   transform: translateY(1px);
-}
-
-.menu-close-secondary:focus-visible {
-  outline: 3px solid #ffd84d;
-  outline-offset: 2px;
 }
 
 @keyframes menu-shine {
@@ -456,8 +545,10 @@ body {
   .period-menu { animation: none; }
   .menu-trigger,
   .menu-close,
+  .category-option,
   .period-option,
-  .layout-option { transition: none; }
+  .layout-option,
+  .apply-view-button { transition: none; }
 }
 
 @media print {

@@ -8,18 +8,18 @@ export async function generateMetadata(): Promise<Metadata> {
   const protocol = requestHeaders.get("x-forwarded-proto") || (host.startsWith("localhost") ? "http" : "https");
   const origin = `${protocol}://${host}`;
   return {
-    title: "ACCOUNTING_ALL_PERIODS_V2 — Dated Headers",
-    description: "Public read-only VLADBOT accounting view with period, metric, and exact date headers.",
+    title: "ACCOUNTING_ALL_PERIODS_V2 — Category + Period Menu",
+    description: "Public read-only VLADBOT accounting view with independent product-category and reporting-period filters.",
     openGraph: {
-      title: "ACCOUNTING_ALL_PERIODS_V2 — Dated Headers",
-      description: "VLADBOT accounting sheet with period, metric, and exact date headers",
+      title: "ACCOUNTING_ALL_PERIODS_V2 — Category + Period Menu",
+      description: "Choose Pistachio, Kataifi, Chocos, and any reporting period independently.",
       type: "website",
       images: [{ url: `${origin}/og.png`, width: 1716, height: 916, alt: "VLADBOT all-period accounting sheet" }],
     },
     twitter: {
       card: "summary_large_image",
-      title: "ACCOUNTING_ALL_PERIODS_V2 — Dated Headers",
-      description: "VLADBOT accounting sheet with period, metric, and exact date headers",
+      title: "ACCOUNTING_ALL_PERIODS_V2 — Category + Period Menu",
+      description: "Choose Pistachio, Kataifi, Chocos, and any reporting period independently.",
       images: [`${origin}/og.png`],
     },
   };

@@ -19,7 +19,15 @@ type Cell = {
 };
 
 type PeriodKey = "all" | "1d" | "range" | "7d" | "30d" | "60d" | "90d" | "180d" | "365d";
+type CategoryKey = "all" | "pistachio" | "kataifi" | "choco";
 type ColumnLayout = "period" | "metric";
+
+const CATEGORIES: Array<{ key: CategoryKey; label: string; detail: string; accent: string }> = [
+  { key: "all", label: "All products", detail: "Pistachio, Kataifi & Chocos", accent: "#f8c94c" },
+  { key: "pistachio", label: "Pistachio", detail: "Pistachio products only", accent: "#87cf63" },
+  { key: "kataifi", label: "Kataifi", detail: "Kataifi products only", accent: "#ff9e5f" },
+  { key: "choco", label: "Chocos", detail: "Chocolate products only", accent: "#c98cff" },
+];
 
 const PERIODS: Array<{ key: PeriodKey; label: string; detail: string }> = [
   { key: "all", label: "All periods", detail: "Combined view" },
@@ -97,6 +105,12 @@ const CATEGORY_LABELS: Record<string, string> = {
   CHOCO_TOTALS: "CHOCOS",
 };
 
+const CATEGORY_KEYS: Record<string, Exclude<CategoryKey, "all">> = {
+  PISTACHIO_TOTALS: "pistachio",
+  KATAIFI_TOTALS: "kataifi",
+  CHOCO_TOTALS: "choco",
+};
+
 const prepareRow = (row: Cell[], isHeader: boolean) => {
   const totalKey = row.slice(0, 4).find((cell) => cell.v?.endsWith("_TOTALS"))?.v;
   const categoryLabel = totalKey ? CATEGORY_LABELS[totalKey] : undefined;
@@ -112,6 +126,7 @@ const prepareRow = (row: Cell[], isHeader: boolean) => {
 
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<CategoryKey>("all");
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodKey>("all");
   const [columnLayout, setColumnLayout] = useState<ColumnLayout>("metric");
   const viewportRef = useRef<HTMLElement>(null);
@@ -136,13 +151,18 @@ export default function Home() {
   );
   const usedRows = allRows.slice(0, lastUsedRow + 1);
   const headerRowIndex = usedRows.findIndex(isHeaderRow);
+  let activeCategory: Exclude<CategoryKey, "all"> | null = null;
+  const categorizedRows = usedRows.flatMap((cells, sourceRowIndex) => {
+    if (isHeaderRow(cells)) return [];
+    const totalKey = cells.slice(0, 4).find((cell) => cell.v?.endsWith("_TOTALS"))?.v;
+    if (totalKey && CATEGORY_KEYS[totalKey]) activeCategory = CATEGORY_KEYS[totalKey];
+    return [{ cells, sourceRowIndex, isHeader: false, category: activeCategory }];
+  });
   const renderRows = [
     ...(headerRowIndex >= 0
-      ? [{ cells: usedRows[headerRowIndex], sourceRowIndex: headerRowIndex, isHeader: true }]
+      ? [{ cells: usedRows[headerRowIndex], sourceRowIndex: headerRowIndex, isHeader: true, category: null }]
       : []),
-    ...usedRows.flatMap((cells, sourceRowIndex) =>
-      isHeaderRow(cells) ? [] : [{ cells, sourceRowIndex, isHeader: false }],
-    ),
+    ...categorizedRows.filter((row) => selectedCategory === "all" || row.category === selectedCategory),
   ].map((row) => ({ ...row, cells: prepareRow(row.cells, row.isHeader) }));
 
   const visibleColumns = useMemo(() => {
@@ -164,9 +184,15 @@ export default function Home() {
 
   const choosePeriod = (period: PeriodKey) => {
     setSelectedPeriod(period);
-    setMenuOpen(false);
     requestAnimationFrame(() => {
       if (viewportRef.current) viewportRef.current.scrollLeft = 0;
+    });
+  };
+
+  const chooseCategory = (category: CategoryKey) => {
+    setSelectedCategory(category);
+    requestAnimationFrame(() => {
+      if (viewportRef.current) viewportRef.current.scrollTop = 0;
     });
   };
 
@@ -224,7 +250,7 @@ export default function Home() {
                         onClick={() => setMenuOpen(true)}
                       >
                         <span className="menu-trigger-icon" aria-hidden="true">☰</span>
-                        <span>Menu</span>
+                        <span>Filters</span>
                       </button>
                     ) : datedHeader ? (
                       <span className="dated-header-value">
@@ -262,24 +288,37 @@ export default function Home() {
             <div className="period-menu-header">
               <div>
                 <p className="period-menu-eyebrow">ACCOUNTING VIEW</p>
-                <h2 id="period-menu-title">View settings</h2>
+                <h2 id="period-menu-title">Choose what to see</h2>
               </div>
               <button className="menu-close" type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)}>×</button>
             </div>
 
-            <button
-              className={`period-option all-periods-option${selectedPeriod === "all" ? " selected" : ""}`}
-              type="button"
-              aria-pressed={selectedPeriod === "all"}
-              onClick={() => choosePeriod("all")}
-            >
-              <span>All periods</span>
-              <small>Combined view of every period</small>
-            </button>
+            <div className="selection-summary" aria-live="polite">
+              <span>{CATEGORIES.find((category) => category.key === selectedCategory)?.label}</span>
+              <b aria-hidden="true">+</b>
+              <span>{PERIODS.find((period) => period.key === selectedPeriod)?.label}</span>
+            </div>
 
-            <div className="menu-divider"><span>Individual periods</span></div>
+            <div className="menu-divider"><span>Product category</span></div>
+            <div className="category-grid" role="group" aria-label="Product category">
+              {CATEGORIES.map((category) => (
+                <button
+                  className={`category-option${selectedCategory === category.key ? " selected" : ""}`}
+                  type="button"
+                  aria-pressed={selectedCategory === category.key}
+                  key={category.key}
+                  onClick={() => chooseCategory(category.key)}
+                >
+                  <i style={{ backgroundColor: category.accent }} aria-hidden="true" />
+                  <span>{category.label}</span>
+                  <small>{category.detail}</small>
+                </button>
+              ))}
+            </div>
+
+            <div className="menu-divider period-divider"><span>Reporting period</span></div>
             <div className="period-grid">
-              {PERIODS.slice(1).map((period) => (
+              {PERIODS.map((period) => (
                 <button
                   className={`period-option${selectedPeriod === period.key ? " selected" : ""}`}
                   type="button"
@@ -316,10 +355,10 @@ export default function Home() {
             </div>
 
             <p className="current-period">
-              Showing: {PERIODS.find((period) => period.key === selectedPeriod)?.label} · {columnLayout === "metric" ? "Grouped by metric" : "Grouped by period"}
+              Showing {CATEGORIES.find((category) => category.key === selectedCategory)?.label} · {PERIODS.find((period) => period.key === selectedPeriod)?.label} · {columnLayout === "metric" ? "By metric" : "By period"}
             </p>
-            <button className="menu-close-secondary" type="button" onClick={() => setMenuOpen(false)}>
-              Close menu
+            <button className="apply-view-button" type="button" onClick={() => setMenuOpen(false)}>
+              Open this view
             </button>
           </aside>
         </div>

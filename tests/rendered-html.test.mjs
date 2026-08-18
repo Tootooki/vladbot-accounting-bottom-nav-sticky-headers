@@ -5,17 +5,18 @@ import test from "node:test";
 const projectRoot = new URL("../", import.meta.url);
 const readProjectFile = (relativePath) => readFile(new URL(relativePath, projectRoot), "utf8");
 
-test("publishes the dated-header menu with cache-safe assets", async () => {
+test("publishes the category and period menu with cache-safe assets", async () => {
   const [html, css, javascript] = await Promise.all([
     readProjectFile("docs/index.html"),
     readProjectFile("docs/styles.css"),
     readProjectFile("docs/app.js"),
   ]);
 
-  assert.match(html, /ACCOUNTING_ALL_PERIODS_V2 — Dated Headers/);
-  assert.match(html, /styles\.css\?v=1/);
-  assert.match(html, /app\.js\?v=1/);
+  assert.match(html, /ACCOUNTING_ALL_PERIODS_V2 — Category \+ Period Menu/);
+  assert.match(html, /styles\.css\?v=2/);
+  assert.match(html, /app\.js\?v=2/);
   assert.equal((html.match(/data-period=/g) ?? []).length, 9);
+  assert.equal((html.match(/data-category=/g) ?? []).length, 4);
   assert.equal((html.match(/data-layout=/g) ?? []).length, 2);
   assert.match(javascript, /menu-trigger/);
   assert.match(javascript, /"365d":\[132,149\]/);
@@ -28,7 +29,26 @@ test("publishes the dated-header menu with cache-safe assets", async () => {
   assert.match(javascript, /'SALES_\$':'SALES'/);
   assert.match(css, /\.menu-backdrop\[hidden\]\s*\{[^}]*display:\s*none\s*!important/s);
   assert.match(css, /\.layout-option\.selected/);
+  assert.match(css, /\.category-option\.selected/);
+  assert.match(css, /\.apply-view-button/);
   assert.match(css, /\.dated-header-date/);
+});
+
+test("filters categories and periods independently", async () => {
+  const [html, javascript] = await Promise.all([
+    readProjectFile("docs/index.html"),
+    readProjectFile("docs/app.js"),
+  ]);
+
+  assert.match(html, /data-category="kataifi"/);
+  assert.match(html, /data-category="choco"/);
+  assert.match(html, /data-period="1d"/);
+  assert.match(html, /data-period="7d"/);
+  assert.match(javascript, /selectedCategory='all',columnLayout='metric'/);
+  assert.match(javascript, /selectedCategory==='all'\|\|entry\.category===selectedCategory/);
+  assert.match(javascript, /selectedPeriod!=='all'/);
+  assert.match(javascript, /CATEGORY_KEYS=\{PISTACHIO_TOTALS:'pistachio',KATAIFI_TOTALS:'kataifi',CHOCO_TOTALS:'choco'\}/);
+  assert.match(javascript, /applyButton\.addEventListener\('click',closeMenu\)/);
 });
 
 test("uses a three-line period, metric, and date header", async () => {
@@ -65,9 +85,9 @@ test("supports every independent menu close path", async () => {
   ]);
 
   assert.match(html, /id="menu-close"/);
-  assert.match(html, /id="menu-close-bottom"/);
+  assert.match(html, /id="apply-view"/);
   assert.match(javascript, /closeButton\.addEventListener\('click',closeMenu\)/);
-  assert.match(javascript, /bottomCloseButton\.addEventListener\('click',closeMenu\)/);
+  assert.match(javascript, /applyButton\.addEventListener\('click',closeMenu\)/);
   assert.match(javascript, /event\.target===backdrop/);
   assert.match(javascript, /event\.key==='Escape'/);
   assert.match(javascript, /backdrop\.hidden=true/);
