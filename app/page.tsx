@@ -21,6 +21,7 @@ type Cell = {
 type PeriodKey = "all" | "1d" | "range" | "7d" | "30d" | "60d" | "90d" | "180d" | "365d";
 type CategoryKey = "all" | "pistachio" | "kataifi" | "choco";
 type ColumnLayout = "period" | "metric";
+type ViewMode = "mobile" | "desktop" | "custom";
 
 const CATEGORIES: Array<{ key: CategoryKey; label: string; detail: string; accent: string }> = [
   { key: "all", label: "All products", detail: "Pistachio, Kataifi & Chocos", accent: "#f8c94c" },
@@ -70,8 +71,8 @@ const PERIOD_RANGES: Record<Exclude<PeriodKey, "all">, [number, number]> = {
 
 const PERIOD_STARTS = [6, 24, 42, 60, 78, 96, 114, 132];
 const METRICS_PER_PERIOD = 18;
-const ZOOM_STEPS = [40, 50, 60, 70, 80, 90, 100, 110, 125, 150] as const;
-const ZOOM_PRESETS = [40, 60, 80, 100] as const;
+const ZOOM_STEPS = [20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 110, 125, 150] as const;
+const ZOOM_PRESETS = [20, 40, 60, 80, 100] as const;
 
 const datedHeaderFor = (cell: Cell, columnIndex: number) => {
   if (columnIndex < 6) return null;
@@ -132,6 +133,7 @@ export default function Home() {
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodKey>("all");
   const [columnLayout, setColumnLayout] = useState<ColumnLayout>("metric");
   const [zoomLevel, setZoomLevel] = useState<number>(100);
+  const [viewMode, setViewMode] = useState<ViewMode>("desktop");
   const viewportRef = useRef<HTMLElement>(null);
   const columns = layout.columnWidths as number[];
   const rows = layout.rowHeights as number[];
@@ -187,8 +189,20 @@ export default function Home() {
   } satisfies CSSProperties;
 
   const zoomIndex = ZOOM_STEPS.findIndex((level) => level === zoomLevel);
-  const zoomOut = () => setZoomLevel(ZOOM_STEPS[Math.max(0, zoomIndex - 1)]);
-  const zoomIn = () => setZoomLevel(ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, zoomIndex + 1)]);
+  const applyZoom = (level: number) => {
+    setZoomLevel(level);
+    setViewMode(level === 20 ? "mobile" : level === 100 ? "desktop" : "custom");
+  };
+  const zoomOut = () => applyZoom(ZOOM_STEPS[Math.max(0, zoomIndex - 1)]);
+  const zoomIn = () => applyZoom(ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, zoomIndex + 1)]);
+
+  const chooseViewMode = (mode: Exclude<ViewMode, "custom">) => {
+    setViewMode(mode);
+    setZoomLevel(mode === "mobile" ? 20 : 100);
+    requestAnimationFrame(() => {
+      viewportRef.current?.scrollTo({ left: 0, top: 0, behavior: "smooth" });
+    });
+  };
 
   const choosePeriod = (period: PeriodKey) => {
     setSelectedPeriod(period);
@@ -213,7 +227,7 @@ export default function Home() {
 
   return (
     <main className="workbook-shell">
-      <section ref={viewportRef} className="sheet-viewport" aria-label={`${sheet.tab} spreadsheet`}>
+      <section ref={viewportRef} className={`sheet-viewport ${viewMode === "mobile" ? "mobile-view" : "desktop-view"}`} aria-label={`${sheet.tab} spreadsheet`}>
         <div
           className="sheet-grid"
           style={gridStyle}
@@ -301,6 +315,27 @@ export default function Home() {
               <button className="menu-close" type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)}>×</button>
             </div>
 
+            <div className="view-mode-switch" role="group" aria-label="Display mode">
+              <button
+                className={`view-mode-button${viewMode === "mobile" ? " selected" : ""}`}
+                type="button"
+                aria-pressed={viewMode === "mobile"}
+                onClick={() => chooseViewMode("mobile")}
+              >
+                <span>MOBILE</span>
+                <small>20% · free movement</small>
+              </button>
+              <button
+                className={`view-mode-button${viewMode === "desktop" ? " selected" : ""}`}
+                type="button"
+                aria-pressed={viewMode === "desktop"}
+                onClick={() => chooseViewMode("desktop")}
+              >
+                <span>DESKTOP</span>
+                <small>100% · standard view</small>
+              </button>
+            </div>
+
             <div className="selection-summary" aria-live="polite">
               <span>{CATEGORIES.find((category) => category.key === selectedCategory)?.label}</span>
               <b aria-hidden="true">+</b>
@@ -370,7 +405,7 @@ export default function Home() {
                     type="button"
                     aria-pressed={zoomLevel === level}
                     key={level}
-                    onClick={() => setZoomLevel(level)}
+                    onClick={() => applyZoom(level)}
                   >
                     {level}%
                   </button>
@@ -402,7 +437,7 @@ export default function Home() {
             </div>
 
             <p className="current-period">
-              Showing {CATEGORIES.find((category) => category.key === selectedCategory)?.label} · {PERIODS.find((period) => period.key === selectedPeriod)?.label} · {columnLayout === "metric" ? "By metric" : "By period"} · {zoomLevel}% zoom
+              {viewMode === "mobile" ? "Mobile" : viewMode === "desktop" ? "Desktop" : "Custom"} · Showing {CATEGORIES.find((category) => category.key === selectedCategory)?.label} · {PERIODS.find((period) => period.key === selectedPeriod)?.label} · {columnLayout === "metric" ? "By metric" : "By period"} · {zoomLevel}% zoom
             </p>
             <button className="apply-view-button" type="button" onClick={() => setMenuOpen(false)}>
               Open this view

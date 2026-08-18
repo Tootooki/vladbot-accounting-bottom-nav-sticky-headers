@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>ACCOUNTING_ALL_PERIODS_V2 — Filters + Zoom</title>
-  <meta name="description" content="Public read-only VLADBOT accounting view with independent category, period, layout, and spreadsheet zoom controls.">
-  <meta property="og:title" content="ACCOUNTING_ALL_PERIODS_V2 — Filters + Zoom">
-  <meta property="og:description" content="Choose a product category and period, then zoom out to see more of the accounting sheet.">
+  <title>ACCOUNTING_ALL_PERIODS_V2 — Mobile + Desktop Views</title>
+  <meta name="description" content="Public read-only VLADBOT accounting view with instant 20% mobile and 100% desktop modes, filters, and manual zoom.">
+  <meta property="og:title" content="ACCOUNTING_ALL_PERIODS_V2 — Mobile + Desktop Views">
+  <meta property="og:description" content="Switch between a zoomed-out mobile view and the full-size desktop accounting sheet.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="og.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#10162c">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
   <main class="workbook-shell">
-    <section id="sheet" class="sheet-viewport" aria-label="ACCOUNTING_ALL_PERIODS_V2 spreadsheet">
+    <section id="sheet" class="sheet-viewport desktop-view" aria-label="ACCOUNTING_ALL_PERIODS_V2 spreadsheet">
       <div class="loading">Loading ACCOUNTING_ALL_PERIODS_V2…</div>
     </section>
 
@@ -24,6 +24,10 @@
         <div class="period-menu-header">
           <div><p class="period-menu-eyebrow">ACCOUNTING VIEW</p><h2 id="period-menu-title">Choose what to see</h2></div>
           <button id="menu-close" class="menu-close" type="button" aria-label="Close menu">×</button>
+        </div>
+        <div class="view-mode-switch" role="group" aria-label="Display mode">
+          <button class="view-mode-button" type="button" data-view-mode="mobile" aria-pressed="false"><span>MOBILE</span><small>20% · free movement</small></button>
+          <button class="view-mode-button selected" type="button" data-view-mode="desktop" aria-pressed="true"><span>DESKTOP</span><small>100% · standard view</small></button>
         </div>
         <div class="selection-summary" aria-live="polite"><span id="selected-category-label">All products</span><b aria-hidden="true">+</b><span id="selected-period-label">All periods</span></div>
         <div class="menu-divider"><span>Product category</span></div>
@@ -77,6 +81,7 @@
             <button id="zoom-in" class="zoom-step-button" type="button" aria-label="Zoom in"><span aria-hidden="true">+</span></button>
           </div>
           <div class="zoom-presets" role="group" aria-label="Zoom presets">
+            <button class="zoom-preset" type="button" data-zoom="20" aria-pressed="false">20%</button>
             <button class="zoom-preset" type="button" data-zoom="40" aria-pressed="false">40%</button>
             <button class="zoom-preset" type="button" data-zoom="60" aria-pressed="false">60%</button>
             <button class="zoom-preset" type="button" data-zoom="80" aria-pressed="false">80%</button>
@@ -93,11 +98,11 @@
             <span>By period</span><small>All columns for each period together</small>
           </button>
         </div>
-        <p id="current-period" class="current-period">Showing All products · All periods · By metric · 100% zoom</p>
+        <p id="current-period" class="current-period">Desktop · Showing All products · All periods · By metric · 100% zoom</p>
         <button id="apply-view" class="apply-view-button" type="button">Open this view</button>
       </aside>
     </div>
   </main>
-  <script src="app.js?v=3" defer></script>
+  <script src="app.js?v=4" defer></script>
 </body>
 </html>

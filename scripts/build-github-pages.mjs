@@ -43,19 +43,19 @@ const html = `<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>ACCOUNTING_ALL_PERIODS_V2 — Filters + Zoom</title>
-  <meta name="description" content="Public read-only VLADBOT accounting view with independent category, period, layout, and spreadsheet zoom controls.">
-  <meta property="og:title" content="ACCOUNTING_ALL_PERIODS_V2 — Filters + Zoom">
-  <meta property="og:description" content="Choose a product category and period, then zoom out to see more of the accounting sheet.">
+  <title>ACCOUNTING_ALL_PERIODS_V2 — Mobile + Desktop Views</title>
+  <meta name="description" content="Public read-only VLADBOT accounting view with instant 20% mobile and 100% desktop modes, filters, and manual zoom.">
+  <meta property="og:title" content="ACCOUNTING_ALL_PERIODS_V2 — Mobile + Desktop Views">
+  <meta property="og:description" content="Switch between a zoomed-out mobile view and the full-size desktop accounting sheet.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="og.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#10162c">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
   <main class="workbook-shell">
-    <section id="sheet" class="sheet-viewport" aria-label="ACCOUNTING_ALL_PERIODS_V2 spreadsheet">
+    <section id="sheet" class="sheet-viewport desktop-view" aria-label="ACCOUNTING_ALL_PERIODS_V2 spreadsheet">
       <div class="loading">Loading ACCOUNTING_ALL_PERIODS_V2…</div>
     </section>
 
@@ -64,6 +64,10 @@ const html = `<!doctype html>
         <div class="period-menu-header">
           <div><p class="period-menu-eyebrow">ACCOUNTING VIEW</p><h2 id="period-menu-title">Choose what to see</h2></div>
           <button id="menu-close" class="menu-close" type="button" aria-label="Close menu">×</button>
+        </div>
+        <div class="view-mode-switch" role="group" aria-label="Display mode">
+          <button class="view-mode-button" type="button" data-view-mode="mobile" aria-pressed="false"><span>MOBILE</span><small>20% · free movement</small></button>
+          <button class="view-mode-button selected" type="button" data-view-mode="desktop" aria-pressed="true"><span>DESKTOP</span><small>100% · standard view</small></button>
         </div>
         <div class="selection-summary" aria-live="polite"><span id="selected-category-label">All products</span><b aria-hidden="true">+</b><span id="selected-period-label">All periods</span></div>
         <div class="menu-divider"><span>Product category</span></div>
@@ -78,6 +82,7 @@ const html = `<!doctype html>
             <button id="zoom-in" class="zoom-step-button" type="button" aria-label="Zoom in"><span aria-hidden="true">+</span></button>
           </div>
           <div class="zoom-presets" role="group" aria-label="Zoom presets">
+            <button class="zoom-preset" type="button" data-zoom="20" aria-pressed="false">20%</button>
             <button class="zoom-preset" type="button" data-zoom="40" aria-pressed="false">40%</button>
             <button class="zoom-preset" type="button" data-zoom="60" aria-pressed="false">60%</button>
             <button class="zoom-preset" type="button" data-zoom="80" aria-pressed="false">80%</button>
@@ -94,12 +99,12 @@ const html = `<!doctype html>
             <span>By period</span><small>All columns for each period together</small>
           </button>
         </div>
-        <p id="current-period" class="current-period">Showing All products · All periods · By metric · 100% zoom</p>
+        <p id="current-period" class="current-period">Desktop · Showing All products · All periods · By metric · 100% zoom</p>
         <button id="apply-view" class="apply-view-button" type="button">Open this view</button>
       </aside>
     </div>
   </main>
-  <script src="app.js?v=3" defer></script>
+  <script src="app.js?v=4" defer></script>
 </body>
 </html>`;
 
@@ -111,7 +116,7 @@ const CATEGORIES=${JSON.stringify(categories)};
 const RANGES={"1d":[6,23],range:[24,41],"7d":[42,59],"30d":[60,77],"60d":[78,95],"90d":[96,113],"180d":[114,131],"365d":[132,149]};
 const PERIOD_STARTS=[6,24,42,60,78,96,114,132];
 const METRICS_PER_PERIOD=18;
-const ZOOM_STEPS=[40,50,60,70,80,90,100,110,125,150];
+const ZOOM_STEPS=[20,25,30,40,50,60,70,80,90,100,110,125,150];
 const DATED_PERIODS=[{period:'1DAY',date:'09jun2026'},{period:'RANGE',date:'07jun2026_09jun2026'},{period:'7DAYS',date:'03jun2026_09jun2026'},{period:'30DAYS',date:'11may2026_09jun2026'},{period:'60DAYS',date:'11apr2026_09jun2026'},{period:'90DAYS',date:'12mar2026_09jun2026'},{period:'180DAYS',date:'12dec2025_09jun2026'},{period:'365DAYS',date:'10jun2025_09jun2026'}];
 const METRIC_LABELS={'SALES_$':'SALES','ADS_$':'ADS'};
 const rgb=(c,f)=>c?'rgb('+c[0]+' '+c[1]+' '+c[2]+')':f;
@@ -130,7 +135,7 @@ Promise.all([fetch('sheet-data.json').then(r=>r.json()),fetch('sheet-layout.json
   let activeCategory=null;
   const categorizedRows=usedRows.flatMap((row,sourceRowIndex)=>{if(isHeaderRow(row))return[];const totalCell=row.slice(0,4).find(cell=>cell.v&&cell.v.endsWith('_TOTALS')),totalKey=totalCell&&totalCell.v;if(totalKey&&CATEGORY_KEYS[totalKey])activeCategory=CATEGORY_KEYS[totalKey];return[{row:prepareRow(row,false),sourceRowIndex,isHeader:false,category:activeCategory}]});
   const mount=document.getElementById('sheet'),backdrop=document.getElementById('menu-backdrop'),closeButton=document.getElementById('menu-close'),applyButton=document.getElementById('apply-view'),status=document.getElementById('current-period'),categoryLabel=document.getElementById('selected-category-label'),periodLabel=document.getElementById('selected-period-label'),zoomOutButton=document.getElementById('zoom-out'),zoomInButton=document.getElementById('zoom-in'),zoomValue=document.getElementById('zoom-value');
-  let selectedPeriod='all',selectedCategory='all',columnLayout='metric',zoomLevel=100,trigger;
+  let selectedPeriod='all',selectedCategory='all',columnLayout='metric',zoomLevel=100,viewMode='desktop',trigger;
   const visibleColumns=()=>{
     const base=[0,1,2,3,4,5];
     if(selectedPeriod!=='all')return[...base,...Array.from({length:RANGES[selectedPeriod][1]-RANGES[selectedPeriod][0]+1},(_,i)=>RANGES[selectedPeriod][0]+i)];
@@ -141,9 +146,11 @@ Promise.all([fetch('sheet-data.json').then(r=>r.json()),fetch('sheet-layout.json
     }
     return[...base,...metricColumns];
   };
-  const updateStatus=()=>{const periodName=PERIODS.find(p=>p[0]===selectedPeriod)[1],categoryName=CATEGORIES.find(c=>c[0]===selectedCategory)[1];periodLabel.textContent=periodName;categoryLabel.textContent=categoryName;status.textContent='Showing '+categoryName+' · '+periodName+' · By '+(columnLayout==='metric'?'metric':'period')+' · '+zoomLevel+'% zoom'};
+  const updateStatus=()=>{const periodName=PERIODS.find(p=>p[0]===selectedPeriod)[1],categoryName=CATEGORIES.find(c=>c[0]===selectedCategory)[1],viewName=viewMode==='mobile'?'Mobile':viewMode==='desktop'?'Desktop':'Custom';periodLabel.textContent=periodName;categoryLabel.textContent=categoryName;status.textContent=viewName+' · Showing '+categoryName+' · '+periodName+' · By '+(columnLayout==='metric'?'metric':'period')+' · '+zoomLevel+'% zoom'};
+  const updateViewControls=()=>{mount.classList.toggle('mobile-view',viewMode==='mobile');mount.classList.toggle('desktop-view',viewMode!=='mobile');document.querySelectorAll('[data-view-mode]').forEach(item=>{const active=item.dataset.viewMode===viewMode;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active))})};
   const updateZoomControls=()=>{const zoomIndex=ZOOM_STEPS.indexOf(zoomLevel);zoomValue.textContent=zoomLevel+'%';zoomOutButton.disabled=zoomIndex===0;zoomInButton.disabled=zoomIndex===ZOOM_STEPS.length-1;document.querySelectorAll('[data-zoom]').forEach(item=>{const active=Number(item.dataset.zoom)===zoomLevel;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active))})};
-  const setZoom=level=>{zoomLevel=level;updateZoomControls();updateStatus();requestAnimationFrame(render)};
+  const setZoom=level=>{zoomLevel=level;viewMode=level===20?'mobile':level===100?'desktop':'custom';updateViewControls();updateZoomControls();updateStatus();requestAnimationFrame(render)};
+  const setViewMode=mode=>{viewMode=mode;zoomLevel=mode==='mobile'?20:100;updateViewControls();updateZoomControls();updateStatus();requestAnimationFrame(()=>{render();mount.scrollTo({left:0,top:0,behavior:'smooth'})})};
   const openMenu=()=>{backdrop.hidden=false;backdrop.setAttribute('aria-hidden','false');requestAnimationFrame(()=>backdrop.classList.add('open'));trigger.setAttribute('aria-expanded','true');closeButton.focus()};
   const closeMenu=()=>{backdrop.classList.remove('open');backdrop.hidden=true;backdrop.setAttribute('aria-hidden','true');trigger.setAttribute('aria-expanded','false');trigger.focus()};
   const render=()=>{
@@ -165,9 +172,10 @@ Promise.all([fetch('sheet-data.json').then(r=>r.json()),fetch('sheet-layout.json
   zoomOutButton.addEventListener('click',()=>{const zoomIndex=ZOOM_STEPS.indexOf(zoomLevel);setZoom(ZOOM_STEPS[Math.max(0,zoomIndex-1)])});
   zoomInButton.addEventListener('click',()=>{const zoomIndex=ZOOM_STEPS.indexOf(zoomLevel);setZoom(ZOOM_STEPS[Math.min(ZOOM_STEPS.length-1,zoomIndex+1)])});
   document.querySelectorAll('[data-zoom]').forEach(button=>button.addEventListener('click',()=>setZoom(Number(button.dataset.zoom))));
+  document.querySelectorAll('[data-view-mode]').forEach(button=>button.addEventListener('click',()=>setViewMode(button.dataset.viewMode)));
   document.querySelectorAll('[data-layout]').forEach(button=>button.addEventListener('click',()=>{columnLayout=button.dataset.layout;document.querySelectorAll('[data-layout]').forEach(item=>{const active=item.dataset.layout===columnLayout;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active))});updateStatus();requestAnimationFrame(render)}));
   backdrop.addEventListener('mousedown',event=>{if(event.target===backdrop)closeMenu()});closeButton.addEventListener('click',closeMenu);applyButton.addEventListener('click',closeMenu);document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!backdrop.hidden)closeMenu()});
-  updateZoomControls();render();
+  updateViewControls();updateZoomControls();render();
 }).catch(error=>{document.querySelector('.loading').textContent='Unable to load the accounting sheet.';console.error(error)});`;
 
 fs.writeFileSync(path.join(docs, "index.html"), html);
