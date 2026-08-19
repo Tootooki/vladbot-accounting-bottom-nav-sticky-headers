@@ -12,9 +12,9 @@ test("publishes the filter and zoom menu with cache-safe assets", async () => {
     readProjectFile("docs/app.js"),
   ]);
 
-  assert.match(html, /VLADBOT Accounting — Mobile App/);
-  assert.match(html, /styles\.css\?v=10/);
-  assert.match(html, /app\.js\?v=10/);
+  assert.match(html, /VLADBOT Accounting — Bottom Navigation/);
+  assert.match(html, /styles\.css\?v=11/);
+  assert.match(html, /app\.js\?v=11/);
   assert.equal((html.match(/data-period=/g) ?? []).length, 9);
   assert.equal((html.match(/data-category=/g) ?? []).length, 4);
   assert.equal((html.match(/data-layout=/g) ?? []).length, 2);
@@ -95,7 +95,7 @@ test("scales typography and content-sized columns together without body wrapping
   assert.match(css, /\.dated-header-value\s*\{[^}]*flex-direction:\s*column/s);
 });
 
-test("uses strict mobile app chrome with top settings and bottom navigation", async () => {
+test("uses bottom-only mobile navigation and bounded sticky headers", async () => {
   const [html, css, javascript] = await Promise.all([
     readProjectFile("docs/index.html"),
     readProjectFile("docs/styles.css"),
@@ -104,7 +104,7 @@ test("uses strict mobile app chrome with top settings and bottom navigation", as
 
   assert.equal((html.match(/data-view-mode=/g) ?? []).length, 0);
   assert.equal((html.match(/class="mobile-tab(?: active)?"/g) ?? []).length, 4);
-  assert.match(html, /class="mobile-app-bar"/);
+  assert.doesNotMatch(html, /class="mobile-app-bar"/);
   assert.match(html, /id="mobile-settings"/);
   assert.match(html, /class="mobile-tab-bar"/);
   assert.match(html, /<small>Sheet<\/small>/);
@@ -116,12 +116,15 @@ test("uses strict mobile app chrome with top settings and bottom navigation", as
   assert.match(javascript, /label\.className='image-column-header'/);
   assert.match(javascript, /fitCurrentView=/);
   assert.match(css, /\.workbook-shell\s*\{[^}]*width:\s*min\(100vw, 480px\)/s);
-  assert.match(css, /\.sheet-viewport\s*\{[^}]*top:\s*var\(--mobile-top-height\)[^}]*bottom:\s*var\(--mobile-bottom-height\)/s);
+  assert.match(css, /\.sheet-viewport\s*\{[^}]*top:\s*0[^}]*bottom:\s*var\(--mobile-bottom-height\)/s);
+  assert.match(css, /\.sheet-viewport\s*\{[^}]*overscroll-behavior:\s*contain[^}]*isolation:\s*isolate[^}]*clip-path:\s*inset\(0\)/s);
+  assert.match(css, /\.sheet-grid\s*\{[^}]*position:\s*relative[^}]*isolation:\s*isolate/s);
+  assert.match(css, /\.sheet-cell\.header-cell\s*\{[^}]*position:\s*sticky[^}]*top:\s*0/s);
   assert.match(css, /\.mobile-tab-bar/);
-  assert.match(css, /\.mobile-settings-button/);
   assert.match(css, /\.sheet-viewport\.mobile-view/);
   assert.match(css, /touch-action:\s*pan-x pan-y/);
-  assert.match(css, /overscroll-behavior:\s*auto/);
+  assert.doesNotMatch(css, /--mobile-top-height/);
+  assert.doesNotMatch(css, /\.mobile-settings-button/);
   assert.doesNotMatch(html, /floating-action|middle-button/);
 });
 

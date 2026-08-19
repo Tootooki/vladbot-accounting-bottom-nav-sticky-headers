@@ -43,22 +43,18 @@ const html = `<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>VLADBOT Accounting — Mobile App</title>
-  <meta name="description" content="An iPhone-focused VLADBOT accounting app with a compact settings bar, persistent bottom navigation, and the full spreadsheet experience.">
-  <meta property="og:title" content="VLADBOT Accounting — Mobile App">
-  <meta property="og:description" content="A focused mobile accounting interface with native-feeling navigation, zoom, filters, and frozen product images.">
+  <title>VLADBOT Accounting — Bottom Navigation</title>
+  <meta name="description" content="An iPhone-focused VLADBOT accounting sheet with contained sticky headers and persistent bottom navigation.">
+  <meta property="og:title" content="VLADBOT Accounting — Bottom Navigation">
+  <meta property="og:description" content="A focused mobile accounting interface with contained sticky headers, zoom, filters, and bottom navigation.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="og.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#050713">
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
   <main class="workbook-shell">
-    <header class="mobile-app-bar">
-      <div class="mobile-app-title"><span>VLADBOT</span><strong><span id="app-category">Kataifi</span> · <span id="app-period">1 Day</span></strong></div>
-      <button id="mobile-settings" class="mobile-settings-button" type="button" aria-label="Open settings"><span aria-hidden="true">⚙</span></button>
-    </header>
     <section id="sheet" class="sheet-viewport mobile-view" aria-label="ACCOUNTING_ALL_PERIODS_V2 spreadsheet">
       <div class="loading">Loading ACCOUNTING_ALL_PERIODS_V2…</div>
     </section>
@@ -67,7 +63,7 @@ const html = `<!doctype html>
       <button id="mobile-sheet-home" class="mobile-tab active" type="button" aria-current="page"><span aria-hidden="true">▦</span><small>Sheet</small></button>
       <button class="mobile-tab" type="button" data-mobile-menu><span aria-hidden="true">◉</span><small>Products</small></button>
       <button class="mobile-tab" type="button" data-mobile-menu><span aria-hidden="true">◷</span><small>Periods</small></button>
-      <button class="mobile-tab" type="button" data-mobile-menu><span aria-hidden="true">⚙</span><small>Settings</small></button>
+      <button id="mobile-settings" class="mobile-tab" type="button"><span aria-hidden="true">⚙</span><small>Settings</small></button>
     </nav>
 
     <div id="menu-backdrop" class="menu-backdrop" role="presentation" hidden>
@@ -111,7 +107,7 @@ const html = `<!doctype html>
       </aside>
     </div>
   </main>
-  <script src="app.js?v=10" defer></script>
+  <script src="app.js?v=11" defer></script>
 </body>
 </html>`;
 
@@ -144,7 +140,7 @@ Promise.all([fetch('sheet-data.json').then(r=>r.json()),fetch('sheet-layout.json
   const usedRows=sheet.data.slice(0,lastUsedRow+1),headerRowIndex=usedRows.findIndex(isHeaderRow),headerEntry=headerRowIndex>=0?{row:prepareRow(usedRows[headerRowIndex],true),sourceRowIndex:headerRowIndex,isHeader:true,isTotal:false,category:null}:null;
   let activeCategory=null;
   const categorizedRows=usedRows.flatMap((row,sourceRowIndex)=>{if(isHeaderRow(row))return[];const totalCell=row.slice(0,4).find(cell=>cell.v&&cell.v.endsWith('_TOTALS')),totalKey=totalCell&&totalCell.v;if(totalKey&&CATEGORY_KEYS[totalKey])activeCategory=CATEGORY_KEYS[totalKey];return[{row:prepareRow(row,false),sourceRowIndex,isHeader:false,isTotal:Boolean(totalKey),category:activeCategory}]});
-  const mount=document.getElementById('sheet'),backdrop=document.getElementById('menu-backdrop'),closeButton=document.getElementById('menu-close'),applyButton=document.getElementById('apply-view'),status=document.getElementById('current-period'),categoryLabel=document.getElementById('selected-category-label'),periodLabel=document.getElementById('selected-period-label'),appCategory=document.getElementById('app-category'),appPeriod=document.getElementById('app-period'),zoomOutButton=document.getElementById('zoom-out'),zoomInButton=document.getElementById('zoom-in'),zoomValue=document.getElementById('zoom-value'),trigger=document.getElementById('mobile-settings');
+  const mount=document.getElementById('sheet'),backdrop=document.getElementById('menu-backdrop'),closeButton=document.getElementById('menu-close'),applyButton=document.getElementById('apply-view'),status=document.getElementById('current-period'),categoryLabel=document.getElementById('selected-category-label'),periodLabel=document.getElementById('selected-period-label'),zoomOutButton=document.getElementById('zoom-out'),zoomInButton=document.getElementById('zoom-in'),zoomValue=document.getElementById('zoom-value'),trigger=document.getElementById('mobile-settings');
   let selectedPeriod='1d',selectedCategory='kataifi',columnLayout='metric',zoomLevel=20,viewMode='mobile';
   const visibleColumns=()=>{
     const base=[0,1,2,3,4,5];
@@ -157,7 +153,7 @@ Promise.all([fetch('sheet-data.json').then(r=>r.json()),fetch('sheet-layout.json
     return[...base,...metricColumns];
   };
   const adaptiveWidths=renderRows=>columns.map((fallbackWidth,ci)=>{if(ci===0)return Math.max(54,fallbackWidth);let widest=ci===1?86:28;renderRows.forEach(({row,isHeader})=>{const cell=row[ci];if(!cell)return;const headerParts=isHeader?datedHeaderFor(cell,ci):null,liveParts=isHeader?liveHeaderFor(ci):null,lines=headerParts?[headerParts.period,headerParts.metric,headerParts.date]:liveParts?[liveParts.period,liveParts.metric,liveParts.date]:[String(cell.v||'').replace(/\\s+/g,' ')],fontSize=headerParts||liveParts?7:(cell.fs||9);measureContext.font=(cell.b?'700 ':'400 ')+fontSize+'px Arial';lines.forEach(line=>{widest=Math.max(widest,measureContext.measureText(line).width+9)})});return Math.min(220,Math.ceil(widest))});
-  const updateStatus=()=>{const periodName=PERIODS.find(p=>p[0]===selectedPeriod)[1],categoryName=CATEGORIES.find(c=>c[0]===selectedCategory)[1],viewName=viewMode==='mobile'?'Mobile':viewMode==='desktop'?'Desktop':viewMode==='full'?'Full':'Custom';periodLabel.textContent=periodName;categoryLabel.textContent=categoryName;appPeriod.textContent=periodName;appCategory.textContent=categoryName;status.textContent=viewName+' · Showing '+categoryName+' · '+periodName+' · By '+(columnLayout==='metric'?'metric':'period')+' · '+Math.round(zoomLevel)+'% zoom'};
+  const updateStatus=()=>{const periodName=PERIODS.find(p=>p[0]===selectedPeriod)[1],categoryName=CATEGORIES.find(c=>c[0]===selectedCategory)[1],viewName=viewMode==='mobile'?'Mobile':viewMode==='desktop'?'Desktop':viewMode==='full'?'Full':'Custom';periodLabel.textContent=periodName;categoryLabel.textContent=categoryName;status.textContent=viewName+' · Showing '+categoryName+' · '+periodName+' · By '+(columnLayout==='metric'?'metric':'period')+' · '+Math.round(zoomLevel)+'% zoom'};
   const updateViewControls=()=>{mount.classList.toggle('mobile-view',viewMode!=='desktop');mount.classList.toggle('desktop-view',viewMode==='desktop');document.querySelectorAll('[data-view-mode]').forEach(item=>{const active=item.dataset.viewMode===viewMode;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active))})};
   const updateZoomControls=()=>{zoomValue.textContent=Math.round(zoomLevel)+'%';zoomOutButton.disabled=zoomLevel<=2;zoomInButton.disabled=zoomLevel>=300;document.querySelectorAll('[data-zoom]').forEach(item=>{const active=Number(item.dataset.zoom)===zoomLevel;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active))})};
   const fitCurrentView=()=>{const grid=mount.querySelector('.sheet-grid'),contentWidth=Number(grid&&grid.dataset.baseWidth)||1;zoomLevel=Math.max(2,Math.min(100,Math.floor((mount.clientWidth/contentWidth)*100)));if(grid)grid.style.setProperty('--sheet-scale',String(zoomLevel/100));updateZoomControls();updateStatus()};

@@ -338,16 +338,6 @@ export default function Home() {
 
   return (
     <main className="workbook-shell">
-      <header className="mobile-app-bar">
-        <div className="mobile-app-title">
-          <span>VLADBOT</span>
-          <strong>{CATEGORIES.find((category) => category.key === selectedCategory)?.label} · {PERIODS.find((period) => period.key === selectedPeriod)?.label}</strong>
-        </div>
-        <button className="mobile-settings-button" type="button" aria-label="Open settings" onClick={() => setMenuOpen(true)}>
-          <span aria-hidden="true">⚙</span>
-        </button>
-      </header>
-
       <section ref={viewportRef} className={`sheet-viewport ${viewMode === "desktop" ? "desktop-view" : "mobile-view"}`} aria-label={`${sheet.tab} spreadsheet`}>
         <div
           ref={gridRef}
@@ -428,7 +418,7 @@ export default function Home() {
         <button className="mobile-tab" type="button" onClick={() => setMenuOpen(true)}>
           <span aria-hidden="true">◷</span><small>Periods</small>
         </button>
-        <button className="mobile-tab" type="button" onClick={() => setMenuOpen(true)}>
+        <button id="mobile-settings" className="mobile-tab" type="button" onClick={() => setMenuOpen(true)}>
           <span aria-hidden="true">⚙</span><small>Settings</small>
         </button>
       </nav>

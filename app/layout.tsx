@@ -8,18 +8,18 @@ export async function generateMetadata(): Promise<Metadata> {
   const protocol = requestHeaders.get("x-forwarded-proto") || (host.startsWith("localhost") ? "http" : "https");
   const origin = `${protocol}://${host}`;
   return {
-    title: "VLADBOT Accounting — Mobile App",
-    description: "An iPhone-focused VLADBOT accounting app with a compact settings bar, persistent bottom navigation, and the full spreadsheet experience.",
+    title: "VLADBOT Accounting — Bottom Navigation",
+    description: "An iPhone-focused VLADBOT accounting sheet with contained sticky headers and persistent bottom navigation.",
     openGraph: {
-      title: "VLADBOT Accounting — Mobile App",
-      description: "A focused mobile accounting interface with native-feeling navigation, zoom, filters, and frozen product images.",
+      title: "VLADBOT Accounting — Bottom Navigation",
+      description: "A focused mobile accounting interface with contained sticky headers, zoom, filters, and bottom navigation.",
       type: "website",
       images: [{ url: `${origin}/og.png`, width: 1716, height: 916, alt: "VLADBOT all-period accounting sheet" }],
     },
     twitter: {
       card: "summary_large_image",
-      title: "VLADBOT Accounting — Mobile App",
-      description: "A focused mobile accounting interface with native-feeling navigation, zoom, filters, and frozen product images.",
+      title: "VLADBOT Accounting — Bottom Navigation",
+      description: "A focused mobile accounting interface with contained sticky headers, zoom, filters, and bottom navigation.",
       images: [`${origin}/og.png`],
     },
   };

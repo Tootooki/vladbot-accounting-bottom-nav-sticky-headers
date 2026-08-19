@@ -3,7 +3,6 @@
 }
 
 :root {
-  --mobile-top-height: calc(58px + env(safe-area-inset-top));
   --mobile-bottom-height: calc(64px + env(safe-area-inset-bottom));
 }
 
@@ -30,70 +29,20 @@ body {
 
 .sheet-viewport {
   position: absolute;
-  top: var(--mobile-top-height);
+  top: 0;
+  right: 0;
   bottom: var(--mobile-bottom-height);
   left: 0;
-  width: 100%;
   height: auto;
   overflow: auto;
-  overscroll-behavior: auto;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x pan-y;
   scroll-behavior: smooth;
   overflow-anchor: none;
+  isolation: isolate;
+  clip-path: inset(0);
   scrollbar-color: #a9adb3 #f1f3f4;
-}
-
-.mobile-app-bar {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 90;
-  height: var(--mobile-top-height);
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  padding: env(safe-area-inset-top) 14px 9px;
-  color: #ffffff;
-  background: linear-gradient(180deg, rgba(9, 12, 28, 0.98), rgba(5, 7, 18, 0.96));
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.3);
-}
-
-.mobile-app-title {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.mobile-app-title span {
-  color: #89abff;
-  font: 800 9px/1 Arial, Helvetica, sans-serif;
-  letter-spacing: 0.16em;
-}
-
-.mobile-app-title strong {
-  overflow: hidden;
-  color: #ffffff;
-  font: 800 15px/1.15 Arial, Helvetica, sans-serif;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mobile-settings-button {
-  flex: 0 0 auto;
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 12px;
-  color: #ffffff;
-  background: linear-gradient(145deg, rgba(64, 117, 255, 0.38), rgba(151, 67, 228, 0.28));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  font-size: 17px;
-  cursor: pointer;
 }
 
 .image-column-header {
@@ -149,8 +98,8 @@ body {
 }
 
 .sheet-viewport.mobile-view {
-  overscroll-behavior-inline: auto;
-  overscroll-behavior-block: auto;
+  overscroll-behavior-inline: contain;
+  overscroll-behavior-block: contain;
   scroll-snap-type: none;
   cursor: grab;
   scrollbar-width: thin;
@@ -161,6 +110,8 @@ body {
 }
 
 .sheet-grid {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-auto-flow: row;
   width: max-content;
@@ -340,7 +291,6 @@ body {
 }
 
 .menu-trigger:focus-visible,
-.mobile-settings-button:focus-visible,
 .mobile-tab:focus-visible,
 .menu-close:focus-visible,
 .category-option:focus-visible,

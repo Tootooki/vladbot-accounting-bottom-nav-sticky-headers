@@ -3,22 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>VLADBOT Accounting — Mobile App</title>
-  <meta name="description" content="An iPhone-focused VLADBOT accounting app with a compact settings bar, persistent bottom navigation, and the full spreadsheet experience.">
-  <meta property="og:title" content="VLADBOT Accounting — Mobile App">
-  <meta property="og:description" content="A focused mobile accounting interface with native-feeling navigation, zoom, filters, and frozen product images.">
+  <title>VLADBOT Accounting — Bottom Navigation</title>
+  <meta name="description" content="An iPhone-focused VLADBOT accounting sheet with contained sticky headers and persistent bottom navigation.">
+  <meta property="og:title" content="VLADBOT Accounting — Bottom Navigation">
+  <meta property="og:description" content="A focused mobile accounting interface with contained sticky headers, zoom, filters, and bottom navigation.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="og.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#050713">
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
   <main class="workbook-shell">
-    <header class="mobile-app-bar">
-      <div class="mobile-app-title"><span>VLADBOT</span><strong><span id="app-category">Kataifi</span> · <span id="app-period">1 Day</span></strong></div>
-      <button id="mobile-settings" class="mobile-settings-button" type="button" aria-label="Open settings"><span aria-hidden="true">⚙</span></button>
-    </header>
     <section id="sheet" class="sheet-viewport mobile-view" aria-label="ACCOUNTING_ALL_PERIODS_V2 spreadsheet">
       <div class="loading">Loading ACCOUNTING_ALL_PERIODS_V2…</div>
     </section>
@@ -27,7 +23,7 @@
       <button id="mobile-sheet-home" class="mobile-tab active" type="button" aria-current="page"><span aria-hidden="true">▦</span><small>Sheet</small></button>
       <button class="mobile-tab" type="button" data-mobile-menu><span aria-hidden="true">◉</span><small>Products</small></button>
       <button class="mobile-tab" type="button" data-mobile-menu><span aria-hidden="true">◷</span><small>Periods</small></button>
-      <button class="mobile-tab" type="button" data-mobile-menu><span aria-hidden="true">⚙</span><small>Settings</small></button>
+      <button id="mobile-settings" class="mobile-tab" type="button"><span aria-hidden="true">⚙</span><small>Settings</small></button>
     </nav>
 
     <div id="menu-backdrop" class="menu-backdrop" role="presentation" hidden>
@@ -110,6 +106,6 @@
       </aside>
     </div>
   </main>
-  <script src="app.js?v=10" defer></script>
+  <script src="app.js?v=11" defer></script>
 </body>
 </html>
