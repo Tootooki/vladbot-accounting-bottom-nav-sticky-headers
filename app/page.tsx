@@ -338,6 +338,16 @@ export default function Home() {
 
   return (
     <main className="workbook-shell">
+      <header className="mobile-app-bar">
+        <div className="mobile-app-title">
+          <span>VLADBOT</span>
+          <strong>{CATEGORIES.find((category) => category.key === selectedCategory)?.label} · {PERIODS.find((period) => period.key === selectedPeriod)?.label}</strong>
+        </div>
+        <button className="mobile-settings-button" type="button" aria-label="Open settings" onClick={() => setMenuOpen(true)}>
+          <span aria-hidden="true">⚙</span>
+        </button>
+      </header>
+
       <section ref={viewportRef} className={`sheet-viewport ${viewMode === "desktop" ? "desktop-view" : "mobile-view"}`} aria-label={`${sheet.tab} spreadsheet`}>
         <div
           ref={gridRef}
@@ -377,16 +387,7 @@ export default function Home() {
                     title={datedHeader ? `${datedHeader.period}\n${datedHeader.metric}\n${datedHeader.date}` : liveHeader ? `${liveHeader.period}\n${liveHeader.metric}\n${liveHeader.date}` : cell.v || undefined}
                   >
                     {isHeader && columnIndex === 0 ? (
-                      <button
-                        className="menu-trigger"
-                        type="button"
-                        aria-haspopup="dialog"
-                        aria-expanded={menuOpen}
-                        onClick={() => setMenuOpen(true)}
-                      >
-                        <span className="menu-trigger-icon" aria-hidden="true">☰</span>
-                        <span>Filters</span>
-                      </button>
+                      <span className="image-column-header" aria-hidden="true">IMG</span>
                     ) : liveHeader ? (
                       <span className="live-header-value">
                         <span className="live-header-period">{liveHeader.period}</span>
@@ -417,6 +418,21 @@ export default function Home() {
         </div>
       </section>
 
+      <nav className="mobile-tab-bar" aria-label="Accounting navigation">
+        <button className="mobile-tab active" type="button" aria-current="page" onClick={() => viewportRef.current?.scrollTo({ left: 0, top: 0, behavior: "smooth" })}>
+          <span aria-hidden="true">▦</span><small>Sheet</small>
+        </button>
+        <button className="mobile-tab" type="button" onClick={() => setMenuOpen(true)}>
+          <span aria-hidden="true">◉</span><small>Products</small>
+        </button>
+        <button className="mobile-tab" type="button" onClick={() => setMenuOpen(true)}>
+          <span aria-hidden="true">◷</span><small>Periods</small>
+        </button>
+        <button className="mobile-tab" type="button" onClick={() => setMenuOpen(true)}>
+          <span aria-hidden="true">⚙</span><small>Settings</small>
+        </button>
+      </nav>
+
       {menuOpen ? (
         <div className="menu-backdrop" role="presentation" onMouseDown={() => setMenuOpen(false)}>
           <aside
@@ -429,39 +445,9 @@ export default function Home() {
             <div className="period-menu-header">
               <div>
                 <p className="period-menu-eyebrow">ACCOUNTING VIEW</p>
-                <h2 id="period-menu-title">Choose what to see</h2>
+                <h2 id="period-menu-title">Settings</h2>
               </div>
               <button className="menu-close" type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)}>×</button>
-            </div>
-
-            <div className="view-mode-switch" role="group" aria-label="Display mode">
-              <button
-                className={`view-mode-button${viewMode === "mobile" ? " selected" : ""}`}
-                type="button"
-                aria-pressed={viewMode === "mobile"}
-                onClick={() => chooseViewMode("mobile")}
-              >
-                <span>MOBILE</span>
-                <small>20% · free movement</small>
-              </button>
-              <button
-                className={`view-mode-button${viewMode === "desktop" ? " selected" : ""}`}
-                type="button"
-                aria-pressed={viewMode === "desktop"}
-                onClick={() => chooseViewMode("desktop")}
-              >
-                <span>DESKTOP</span>
-                <small>100% · standard view</small>
-              </button>
-              <button
-                className={`view-mode-button${viewMode === "full" ? " selected" : ""}`}
-                type="button"
-                aria-pressed={viewMode === "full"}
-                onClick={() => chooseViewMode("full")}
-              >
-                <span>FULL</span>
-                <small>All columns · fit width</small>
-              </button>
             </div>
 
             <div className="selection-summary" aria-live="polite">

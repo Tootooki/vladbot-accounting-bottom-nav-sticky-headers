@@ -8,18 +8,18 @@ export async function generateMetadata(): Promise<Metadata> {
   const protocol = requestHeaders.get("x-forwarded-proto") || (host.startsWith("localhost") ? "http" : "https");
   const origin = `${protocol}://${host}`;
   return {
-    title: "ACCOUNTING_ALL_PERIODS_V2 — 1DAY Headers",
-    description: "VLADBOT accounting view with sticky totals, dated LIVE headers, and the reporting-period label corrected to 1DAY.",
+    title: "VLADBOT Accounting — Mobile App",
+    description: "An iPhone-focused VLADBOT accounting app with a compact settings bar, persistent bottom navigation, and the full spreadsheet experience.",
     openGraph: {
-      title: "ACCOUNTING_ALL_PERIODS_V2 — 1DAY Headers",
-      description: "The one-day reporting columns now use the exact 1DAY header label.",
+      title: "VLADBOT Accounting — Mobile App",
+      description: "A focused mobile accounting interface with native-feeling navigation, zoom, filters, and frozen product images.",
       type: "website",
       images: [{ url: `${origin}/og.png`, width: 1716, height: 916, alt: "VLADBOT all-period accounting sheet" }],
     },
     twitter: {
       card: "summary_large_image",
-      title: "ACCOUNTING_ALL_PERIODS_V2 — 1DAY Headers",
-      description: "The one-day reporting columns now use the exact 1DAY header label.",
+      title: "VLADBOT Accounting — Mobile App",
+      description: "A focused mobile accounting interface with native-feeling navigation, zoom, filters, and frozen product images.",
       images: [`${origin}/og.png`],
     },
   };

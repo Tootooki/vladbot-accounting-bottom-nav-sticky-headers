@@ -12,13 +12,13 @@ test("publishes the filter and zoom menu with cache-safe assets", async () => {
     readProjectFile("docs/app.js"),
   ]);
 
-  assert.match(html, /ACCOUNTING_ALL_PERIODS_V2 — 1DAY Headers/);
-  assert.match(html, /styles\.css\?v=9/);
-  assert.match(html, /app\.js\?v=9/);
+  assert.match(html, /VLADBOT Accounting — Mobile App/);
+  assert.match(html, /styles\.css\?v=10/);
+  assert.match(html, /app\.js\?v=10/);
   assert.equal((html.match(/data-period=/g) ?? []).length, 9);
   assert.equal((html.match(/data-category=/g) ?? []).length, 4);
   assert.equal((html.match(/data-layout=/g) ?? []).length, 2);
-  assert.match(javascript, /menu-trigger/);
+  assert.match(javascript, /mobile-settings/);
   assert.match(javascript, /"365d":\[132,149\]/);
   assert.match(javascript, /PERIOD_STARTS=\[6,24,42,60,78,96,114,132\]/);
   assert.match(javascript, /METRICS_PER_PERIOD=18/);
@@ -95,25 +95,34 @@ test("scales typography and content-sized columns together without body wrapping
   assert.match(css, /\.dated-header-value\s*\{[^}]*flex-direction:\s*column/s);
 });
 
-test("supports mobile, desktop, and full-width views", async () => {
+test("uses strict mobile app chrome with top settings and bottom navigation", async () => {
   const [html, css, javascript] = await Promise.all([
     readProjectFile("docs/index.html"),
     readProjectFile("docs/styles.css"),
     readProjectFile("docs/app.js"),
   ]);
 
-  assert.equal((html.match(/data-view-mode=/g) ?? []).length, 3);
-  assert.match(html, /data-view-mode="mobile"/);
-  assert.match(html, /data-view-mode="desktop"/);
-  assert.match(html, /data-view-mode="full"/);
-  assert.match(javascript, /if\(mode==='full'\)\{selectedPeriod='all';syncPeriodButtons\(\)\}/);
+  assert.equal((html.match(/data-view-mode=/g) ?? []).length, 0);
+  assert.equal((html.match(/class="mobile-tab(?: active)?"/g) ?? []).length, 4);
+  assert.match(html, /class="mobile-app-bar"/);
+  assert.match(html, /id="mobile-settings"/);
+  assert.match(html, /class="mobile-tab-bar"/);
+  assert.match(html, /<small>Sheet<\/small>/);
+  assert.match(html, /<small>Products<\/small>/);
+  assert.match(html, /<small>Periods<\/small>/);
+  assert.match(html, /<small>Settings<\/small>/);
+  assert.match(javascript, /trigger=document\.getElementById\('mobile-settings'\)/);
+  assert.match(javascript, /document\.querySelectorAll\('\[data-mobile-menu\]'\)/);
+  assert.match(javascript, /label\.className='image-column-header'/);
   assert.match(javascript, /fitCurrentView=/);
-  assert.match(javascript, /mount\.classList\.toggle\('mobile-view',viewMode!=='desktop'\)/);
-  assert.match(javascript, /mount\.scrollTo\(\{left:0,top:0,behavior:'smooth'\}\)/);
+  assert.match(css, /\.workbook-shell\s*\{[^}]*width:\s*min\(100vw, 480px\)/s);
+  assert.match(css, /\.sheet-viewport\s*\{[^}]*top:\s*var\(--mobile-top-height\)[^}]*bottom:\s*var\(--mobile-bottom-height\)/s);
+  assert.match(css, /\.mobile-tab-bar/);
+  assert.match(css, /\.mobile-settings-button/);
   assert.match(css, /\.sheet-viewport\.mobile-view/);
   assert.match(css, /touch-action:\s*pan-x pan-y/);
   assert.match(css, /overscroll-behavior:\s*auto/);
-  assert.match(css, /\.view-mode-button\.selected/);
+  assert.doesNotMatch(html, /floating-action|middle-button/);
 });
 
 test("starts on Kataifi one day and implements finger-centered pinch zoom", async () => {

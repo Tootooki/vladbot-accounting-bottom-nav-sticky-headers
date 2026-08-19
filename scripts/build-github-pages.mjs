@@ -43,32 +43,38 @@ const html = `<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>ACCOUNTING_ALL_PERIODS_V2 — 1DAY Headers</title>
-  <meta name="description" content="VLADBOT accounting view with sticky totals, dated LIVE headers, and the reporting-period label corrected to 1DAY.">
-  <meta property="og:title" content="ACCOUNTING_ALL_PERIODS_V2 — 1DAY Headers">
-  <meta property="og:description" content="The one-day reporting columns now use the exact 1DAY header label.">
+  <title>VLADBOT Accounting — Mobile App</title>
+  <meta name="description" content="An iPhone-focused VLADBOT accounting app with a compact settings bar, persistent bottom navigation, and the full spreadsheet experience.">
+  <meta property="og:title" content="VLADBOT Accounting — Mobile App">
+  <meta property="og:description" content="A focused mobile accounting interface with native-feeling navigation, zoom, filters, and frozen product images.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="og.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#10162c">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <meta name="theme-color" content="#050713">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
   <main class="workbook-shell">
+    <header class="mobile-app-bar">
+      <div class="mobile-app-title"><span>VLADBOT</span><strong><span id="app-category">Kataifi</span> · <span id="app-period">1 Day</span></strong></div>
+      <button id="mobile-settings" class="mobile-settings-button" type="button" aria-label="Open settings"><span aria-hidden="true">⚙</span></button>
+    </header>
     <section id="sheet" class="sheet-viewport mobile-view" aria-label="ACCOUNTING_ALL_PERIODS_V2 spreadsheet">
       <div class="loading">Loading ACCOUNTING_ALL_PERIODS_V2…</div>
     </section>
 
+    <nav class="mobile-tab-bar" aria-label="Accounting navigation">
+      <button id="mobile-sheet-home" class="mobile-tab active" type="button" aria-current="page"><span aria-hidden="true">▦</span><small>Sheet</small></button>
+      <button class="mobile-tab" type="button" data-mobile-menu><span aria-hidden="true">◉</span><small>Products</small></button>
+      <button class="mobile-tab" type="button" data-mobile-menu><span aria-hidden="true">◷</span><small>Periods</small></button>
+      <button class="mobile-tab" type="button" data-mobile-menu><span aria-hidden="true">⚙</span><small>Settings</small></button>
+    </nav>
+
     <div id="menu-backdrop" class="menu-backdrop" role="presentation" hidden>
       <aside class="period-menu" role="dialog" aria-modal="true" aria-labelledby="period-menu-title">
         <div class="period-menu-header">
-          <div><p class="period-menu-eyebrow">ACCOUNTING VIEW</p><h2 id="period-menu-title">Choose what to see</h2></div>
+          <div><p class="period-menu-eyebrow">ACCOUNTING VIEW</p><h2 id="period-menu-title">Settings</h2></div>
           <button id="menu-close" class="menu-close" type="button" aria-label="Close menu">×</button>
-        </div>
-        <div class="view-mode-switch" role="group" aria-label="Display mode">
-          <button class="view-mode-button selected" type="button" data-view-mode="mobile" aria-pressed="true"><span>MOBILE</span><small>Fit · finger zoom</small></button>
-          <button class="view-mode-button" type="button" data-view-mode="desktop" aria-pressed="false"><span>DESKTOP</span><small>100% · standard</small></button>
-          <button class="view-mode-button" type="button" data-view-mode="full" aria-pressed="false"><span>FULL</span><small>All columns · fit</small></button>
         </div>
         <div class="selection-summary" aria-live="polite"><span id="selected-category-label">Kataifi</span><b aria-hidden="true">+</b><span id="selected-period-label">1 Day</span></div>
         <div class="menu-divider"><span>Product category</span></div>
@@ -105,7 +111,7 @@ const html = `<!doctype html>
       </aside>
     </div>
   </main>
-  <script src="app.js?v=9" defer></script>
+  <script src="app.js?v=10" defer></script>
 </body>
 </html>`;
 
@@ -138,8 +144,8 @@ Promise.all([fetch('sheet-data.json').then(r=>r.json()),fetch('sheet-layout.json
   const usedRows=sheet.data.slice(0,lastUsedRow+1),headerRowIndex=usedRows.findIndex(isHeaderRow),headerEntry=headerRowIndex>=0?{row:prepareRow(usedRows[headerRowIndex],true),sourceRowIndex:headerRowIndex,isHeader:true,isTotal:false,category:null}:null;
   let activeCategory=null;
   const categorizedRows=usedRows.flatMap((row,sourceRowIndex)=>{if(isHeaderRow(row))return[];const totalCell=row.slice(0,4).find(cell=>cell.v&&cell.v.endsWith('_TOTALS')),totalKey=totalCell&&totalCell.v;if(totalKey&&CATEGORY_KEYS[totalKey])activeCategory=CATEGORY_KEYS[totalKey];return[{row:prepareRow(row,false),sourceRowIndex,isHeader:false,isTotal:Boolean(totalKey),category:activeCategory}]});
-  const mount=document.getElementById('sheet'),backdrop=document.getElementById('menu-backdrop'),closeButton=document.getElementById('menu-close'),applyButton=document.getElementById('apply-view'),status=document.getElementById('current-period'),categoryLabel=document.getElementById('selected-category-label'),periodLabel=document.getElementById('selected-period-label'),zoomOutButton=document.getElementById('zoom-out'),zoomInButton=document.getElementById('zoom-in'),zoomValue=document.getElementById('zoom-value');
-  let selectedPeriod='1d',selectedCategory='kataifi',columnLayout='metric',zoomLevel=20,viewMode='mobile',trigger;
+  const mount=document.getElementById('sheet'),backdrop=document.getElementById('menu-backdrop'),closeButton=document.getElementById('menu-close'),applyButton=document.getElementById('apply-view'),status=document.getElementById('current-period'),categoryLabel=document.getElementById('selected-category-label'),periodLabel=document.getElementById('selected-period-label'),appCategory=document.getElementById('app-category'),appPeriod=document.getElementById('app-period'),zoomOutButton=document.getElementById('zoom-out'),zoomInButton=document.getElementById('zoom-in'),zoomValue=document.getElementById('zoom-value'),trigger=document.getElementById('mobile-settings');
+  let selectedPeriod='1d',selectedCategory='kataifi',columnLayout='metric',zoomLevel=20,viewMode='mobile';
   const visibleColumns=()=>{
     const base=[0,1,2,3,4,5];
     if(selectedPeriod!=='all')return[...base,...Array.from({length:RANGES[selectedPeriod][1]-RANGES[selectedPeriod][0]+1},(_,i)=>RANGES[selectedPeriod][0]+i)];
@@ -151,7 +157,7 @@ Promise.all([fetch('sheet-data.json').then(r=>r.json()),fetch('sheet-layout.json
     return[...base,...metricColumns];
   };
   const adaptiveWidths=renderRows=>columns.map((fallbackWidth,ci)=>{if(ci===0)return Math.max(54,fallbackWidth);let widest=ci===1?86:28;renderRows.forEach(({row,isHeader})=>{const cell=row[ci];if(!cell)return;const headerParts=isHeader?datedHeaderFor(cell,ci):null,liveParts=isHeader?liveHeaderFor(ci):null,lines=headerParts?[headerParts.period,headerParts.metric,headerParts.date]:liveParts?[liveParts.period,liveParts.metric,liveParts.date]:[String(cell.v||'').replace(/\\s+/g,' ')],fontSize=headerParts||liveParts?7:(cell.fs||9);measureContext.font=(cell.b?'700 ':'400 ')+fontSize+'px Arial';lines.forEach(line=>{widest=Math.max(widest,measureContext.measureText(line).width+9)})});return Math.min(220,Math.ceil(widest))});
-  const updateStatus=()=>{const periodName=PERIODS.find(p=>p[0]===selectedPeriod)[1],categoryName=CATEGORIES.find(c=>c[0]===selectedCategory)[1],viewName=viewMode==='mobile'?'Mobile':viewMode==='desktop'?'Desktop':viewMode==='full'?'Full':'Custom';periodLabel.textContent=periodName;categoryLabel.textContent=categoryName;status.textContent=viewName+' · Showing '+categoryName+' · '+periodName+' · By '+(columnLayout==='metric'?'metric':'period')+' · '+Math.round(zoomLevel)+'% zoom'};
+  const updateStatus=()=>{const periodName=PERIODS.find(p=>p[0]===selectedPeriod)[1],categoryName=CATEGORIES.find(c=>c[0]===selectedCategory)[1],viewName=viewMode==='mobile'?'Mobile':viewMode==='desktop'?'Desktop':viewMode==='full'?'Full':'Custom';periodLabel.textContent=periodName;categoryLabel.textContent=categoryName;appPeriod.textContent=periodName;appCategory.textContent=categoryName;status.textContent=viewName+' · Showing '+categoryName+' · '+periodName+' · By '+(columnLayout==='metric'?'metric':'period')+' · '+Math.round(zoomLevel)+'% zoom'};
   const updateViewControls=()=>{mount.classList.toggle('mobile-view',viewMode!=='desktop');mount.classList.toggle('desktop-view',viewMode==='desktop');document.querySelectorAll('[data-view-mode]').forEach(item=>{const active=item.dataset.viewMode===viewMode;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active))})};
   const updateZoomControls=()=>{zoomValue.textContent=Math.round(zoomLevel)+'%';zoomOutButton.disabled=zoomLevel<=2;zoomInButton.disabled=zoomLevel>=300;document.querySelectorAll('[data-zoom]').forEach(item=>{const active=Number(item.dataset.zoom)===zoomLevel;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active))})};
   const fitCurrentView=()=>{const grid=mount.querySelector('.sheet-grid'),contentWidth=Number(grid&&grid.dataset.baseWidth)||1;zoomLevel=Math.max(2,Math.min(100,Math.floor((mount.clientWidth/contentWidth)*100)));if(grid)grid.style.setProperty('--sheet-scale',String(zoomLevel/100));updateZoomControls();updateStatus()};
@@ -166,7 +172,7 @@ Promise.all([fetch('sheet-data.json').then(r=>r.json()),fetch('sheet-layout.json
     renderRows.forEach(({row,sourceRowIndex,isHeader,isTotal})=>visible.forEach(ci=>{
       const cell=row[ci],headerParts=isHeader?datedHeaderFor(cell,ci):null,liveParts=isHeader?liveHeaderFor(ci):null,el=document.createElement('div');el.className='sheet-cell'+(isHeader?' header-cell':'')+(isTotal?' total-cell':'')+(ci===0?' frozen-cell':'');el.setAttribute('role',isHeader?'columnheader':'cell');
       Object.assign(el.style,{height:'calc('+rows[sourceRowIndex]+'px * var(--sheet-scale))',width:'calc('+contentWidths[ci]+'px * var(--sheet-scale))',backgroundColor:rgb(cell.bg,'#fff'),color:rgb(cell.fg,'#111'),fontSize:'calc('+(cell.fs||9)+'px * var(--sheet-scale))',fontWeight:cell.b?'700':'400',fontStyle:cell.it?'italic':'normal',textDecoration:cell.u?'underline':'none',justifyContent:align(cell.h),alignItems:valign(cell.va),textAlign:textalign(cell.h),whiteSpace:isHeader?'normal':'nowrap'});
-      if(isHeader&&ci===0){trigger=document.createElement('button');trigger.className='menu-trigger';trigger.type='button';trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');trigger.innerHTML='<span class="menu-trigger-icon" aria-hidden="true">☰</span><span>Filters</span>';trigger.addEventListener('click',openMenu);el.append(trigger)}
+      if(isHeader&&ci===0){const label=document.createElement('span');label.className='image-column-header';label.textContent='IMG';label.setAttribute('aria-hidden','true');el.append(label)}
       else if(liveParts){const wrapper=document.createElement('span');wrapper.className='live-header-value';[['live-header-period',liveParts.period],['live-header-metric',liveParts.metric],['live-header-date',liveParts.date]].forEach(([className,value])=>{const part=document.createElement('span');part.className=className;part.textContent=value;wrapper.append(part)});el.title=liveParts.period+'\\n'+liveParts.metric+'\\n'+liveParts.date;el.append(wrapper)}
       else if(headerParts){const wrapper=document.createElement('span');wrapper.className='dated-header-value';[['dated-header-period',headerParts.period],['dated-header-metric',headerParts.metric],['dated-header-date',headerParts.date]].forEach(([className,value])=>{const part=document.createElement('span');part.className=className;part.textContent=value;wrapper.append(part)});el.title=headerParts.period+'\\n'+headerParts.metric+'\\n'+headerParts.date;el.append(wrapper)}
       else if(ci===0&&images[String(sourceRowIndex)]){const img=document.createElement('img');img.className='product-image';img.src=images[String(sourceRowIndex)].replace(/^\\//,'');img.alt=(row[1]&&row[1].v?row[1].v:'Product')+' product';img.loading='lazy';el.append(img)}
@@ -182,6 +188,7 @@ Promise.all([fetch('sheet-data.json').then(r=>r.json()),fetch('sheet-layout.json
   document.querySelectorAll('[data-zoom]').forEach(button=>button.addEventListener('click',()=>setZoom(Number(button.dataset.zoom))));
   document.querySelectorAll('[data-view-mode]').forEach(button=>button.addEventListener('click',()=>setViewMode(button.dataset.viewMode)));
   document.querySelectorAll('[data-layout]').forEach(button=>button.addEventListener('click',()=>{columnLayout=button.dataset.layout;document.querySelectorAll('[data-layout]').forEach(item=>{const active=item.dataset.layout===columnLayout;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',String(active))});render();if(viewMode!=='desktop')fitCurrentView();else updateStatus();mount.scrollLeft=0}));
+  trigger.addEventListener('click',openMenu);document.querySelectorAll('[data-mobile-menu]').forEach(button=>button.addEventListener('click',openMenu));document.getElementById('mobile-sheet-home').addEventListener('click',()=>mount.scrollTo({left:0,top:0,behavior:'smooth'}));
   backdrop.addEventListener('mousedown',event=>{if(event.target===backdrop)closeMenu()});closeButton.addEventListener('click',closeMenu);applyButton.addEventListener('click',closeMenu);document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!backdrop.hidden)closeMenu()});
   let pinchStart=null;
   const touchDistance=touches=>Math.hypot(touches[1].clientX-touches[0].clientX,touches[1].clientY-touches[0].clientY);

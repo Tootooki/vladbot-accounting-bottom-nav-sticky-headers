@@ -3,32 +3,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>ACCOUNTING_ALL_PERIODS_V2 — 1DAY Headers</title>
-  <meta name="description" content="VLADBOT accounting view with sticky totals, dated LIVE headers, and the reporting-period label corrected to 1DAY.">
-  <meta property="og:title" content="ACCOUNTING_ALL_PERIODS_V2 — 1DAY Headers">
-  <meta property="og:description" content="The one-day reporting columns now use the exact 1DAY header label.">
+  <title>VLADBOT Accounting — Mobile App</title>
+  <meta name="description" content="An iPhone-focused VLADBOT accounting app with a compact settings bar, persistent bottom navigation, and the full spreadsheet experience.">
+  <meta property="og:title" content="VLADBOT Accounting — Mobile App">
+  <meta property="og:description" content="A focused mobile accounting interface with native-feeling navigation, zoom, filters, and frozen product images.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="og.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#10162c">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <meta name="theme-color" content="#050713">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
   <main class="workbook-shell">
+    <header class="mobile-app-bar">
+      <div class="mobile-app-title"><span>VLADBOT</span><strong><span id="app-category">Kataifi</span> · <span id="app-period">1 Day</span></strong></div>
+      <button id="mobile-settings" class="mobile-settings-button" type="button" aria-label="Open settings"><span aria-hidden="true">⚙</span></button>
+    </header>
     <section id="sheet" class="sheet-viewport mobile-view" aria-label="ACCOUNTING_ALL_PERIODS_V2 spreadsheet">
       <div class="loading">Loading ACCOUNTING_ALL_PERIODS_V2…</div>
     </section>
 
+    <nav class="mobile-tab-bar" aria-label="Accounting navigation">
+      <button id="mobile-sheet-home" class="mobile-tab active" type="button" aria-current="page"><span aria-hidden="true">▦</span><small>Sheet</small></button>
+      <button class="mobile-tab" type="button" data-mobile-menu><span aria-hidden="true">◉</span><small>Products</small></button>
+      <button class="mobile-tab" type="button" data-mobile-menu><span aria-hidden="true">◷</span><small>Periods</small></button>
+      <button class="mobile-tab" type="button" data-mobile-menu><span aria-hidden="true">⚙</span><small>Settings</small></button>
+    </nav>
+
     <div id="menu-backdrop" class="menu-backdrop" role="presentation" hidden>
       <aside class="period-menu" role="dialog" aria-modal="true" aria-labelledby="period-menu-title">
         <div class="period-menu-header">
-          <div><p class="period-menu-eyebrow">ACCOUNTING VIEW</p><h2 id="period-menu-title">Choose what to see</h2></div>
+          <div><p class="period-menu-eyebrow">ACCOUNTING VIEW</p><h2 id="period-menu-title">Settings</h2></div>
           <button id="menu-close" class="menu-close" type="button" aria-label="Close menu">×</button>
-        </div>
-        <div class="view-mode-switch" role="group" aria-label="Display mode">
-          <button class="view-mode-button selected" type="button" data-view-mode="mobile" aria-pressed="true"><span>MOBILE</span><small>Fit · finger zoom</small></button>
-          <button class="view-mode-button" type="button" data-view-mode="desktop" aria-pressed="false"><span>DESKTOP</span><small>100% · standard</small></button>
-          <button class="view-mode-button" type="button" data-view-mode="full" aria-pressed="false"><span>FULL</span><small>All columns · fit</small></button>
         </div>
         <div class="selection-summary" aria-live="polite"><span id="selected-category-label">Kataifi</span><b aria-hidden="true">+</b><span id="selected-period-label">1 Day</span></div>
         <div class="menu-divider"><span>Product category</span></div>
@@ -104,6 +110,6 @@
       </aside>
     </div>
   </main>
-  <script src="app.js?v=9" defer></script>
+  <script src="app.js?v=10" defer></script>
 </body>
 </html>

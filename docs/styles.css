@@ -2,26 +2,39 @@
   box-sizing: border-box;
 }
 
+:root {
+  --mobile-top-height: calc(58px + env(safe-area-inset-top));
+  --mobile-bottom-height: calc(64px + env(safe-area-inset-bottom));
+}
+
 html,
 body {
   width: 100%;
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: #ffffff;
+  background: #050713;
   color: #111111;
   font-family: Arial, Helvetica, sans-serif;
 }
 
 .workbook-shell {
-  width: 100vw;
+  position: relative;
+  width: min(100vw, 480px);
   height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
   background: #ffffff;
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.55);
 }
 
 .sheet-viewport {
+  position: absolute;
+  top: var(--mobile-top-height);
+  bottom: var(--mobile-bottom-height);
+  left: 0;
   width: 100%;
-  height: 100dvh;
+  height: auto;
   overflow: auto;
   overscroll-behavior: auto;
   -webkit-overflow-scrolling: touch;
@@ -29,6 +42,110 @@ body {
   scroll-behavior: smooth;
   overflow-anchor: none;
   scrollbar-color: #a9adb3 #f1f3f4;
+}
+
+.mobile-app-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 90;
+  height: var(--mobile-top-height);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: env(safe-area-inset-top) 14px 9px;
+  color: #ffffff;
+  background: linear-gradient(180deg, rgba(9, 12, 28, 0.98), rgba(5, 7, 18, 0.96));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.3);
+}
+
+.mobile-app-title {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mobile-app-title span {
+  color: #89abff;
+  font: 800 9px/1 Arial, Helvetica, sans-serif;
+  letter-spacing: 0.16em;
+}
+
+.mobile-app-title strong {
+  overflow: hidden;
+  color: #ffffff;
+  font: 800 15px/1.15 Arial, Helvetica, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-settings-button {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  color: #ffffff;
+  background: linear-gradient(145deg, rgba(64, 117, 255, 0.38), rgba(151, 67, 228, 0.28));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.image-column-header {
+  width: 100%;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: calc(7px * var(--sheet-scale));
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.mobile-tab-bar {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 90;
+  height: var(--mobile-bottom-height);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 7px 6px env(safe-area-inset-bottom);
+  color: #ffffff;
+  background: rgba(7, 9, 22, 0.97);
+  border-top: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(18px);
+}
+
+.mobile-tab {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  border-radius: 12px;
+  color: #838da8;
+  background: transparent;
+  cursor: pointer;
+}
+
+.mobile-tab > span {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.mobile-tab small {
+  font: 700 9px/1 Arial, Helvetica, sans-serif;
+}
+
+.mobile-tab.active {
+  color: #8fb2ff;
+  background: rgba(64, 103, 255, 0.11);
 }
 
 .sheet-viewport.mobile-view {
@@ -223,6 +340,8 @@ body {
 }
 
 .menu-trigger:focus-visible,
+.mobile-settings-button:focus-visible,
+.mobile-tab:focus-visible,
 .menu-close:focus-visible,
 .category-option:focus-visible,
 .period-option:focus-visible,
@@ -241,13 +360,13 @@ body {
 }
 
 .menu-backdrop {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 100;
   display: flex;
-  justify-content: flex-start;
-  align-items: stretch;
-  padding: 10px;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 0;
   background: rgba(4, 8, 20, 0.58);
   backdrop-filter: blur(6px);
   animation: backdrop-in 180ms ease-out both;
@@ -258,12 +377,12 @@ body {
 }
 
 .period-menu {
-  width: min(430px, calc(100vw - 20px));
-  height: 100%;
+  width: 100%;
+  height: min(82dvh, 720px);
   overflow: auto;
   padding: 22px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 24px;
+  border-radius: 26px 26px 0 0;
   color: #f8faff;
   background:
     radial-gradient(circle at 10% 0%, rgba(57, 122, 255, 0.34), transparent 34%),
@@ -739,19 +858,24 @@ body {
 }
 
 @keyframes menu-slide-in {
-  from { opacity: 0; transform: translateX(-26px) scale(0.985); }
-  to { opacity: 1; transform: translateX(0) scale(1); }
+  from { opacity: 0; transform: translateY(32px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @media (max-width: 520px) {
-  .menu-backdrop { padding: 0; }
   .period-menu {
-    width: min(92vw, 380px);
-    border-radius: 0 24px 24px 0;
-    padding: max(22px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom));
+    width: 100%;
+    border-radius: 26px 26px 0 0;
+    padding: 22px 18px max(22px, env(safe-area-inset-bottom));
   }
   .view-mode-switch { gap: 6px; }
   .view-mode-button { min-height: 62px; }
+}
+
+@media (min-width: 600px) {
+  .workbook-shell {
+    border-inline: 1px solid rgba(255, 255, 255, 0.12);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
