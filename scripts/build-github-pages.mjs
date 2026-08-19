@@ -43,15 +43,15 @@ const html = `<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>ACCOUNTING_ALL_PERIODS_V2 — Dated LIVE Headers</title>
-  <meta name="description" content="VLADBOT accounting view with sticky totals and three-line LIVE headers including the 15aug2026 date.">
-  <meta property="og:title" content="ACCOUNTING_ALL_PERIODS_V2 — Dated LIVE Headers">
-  <meta property="og:description" content="LIVE PRICE, COG, BSR, and STOCK now show 15aug2026 on a third header line.">
+  <title>ACCOUNTING_ALL_PERIODS_V2 — 1DAY Headers</title>
+  <meta name="description" content="VLADBOT accounting view with sticky totals, dated LIVE headers, and the reporting-period label corrected to 1DAY.">
+  <meta property="og:title" content="ACCOUNTING_ALL_PERIODS_V2 — 1DAY Headers">
+  <meta property="og:description" content="The one-day reporting columns now use the exact 1DAY header label.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="og.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#10162c">
-  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
   <main class="workbook-shell">
@@ -105,7 +105,7 @@ const html = `<!doctype html>
       </aside>
     </div>
   </main>
-  <script src="app.js?v=8" defer></script>
+  <script src="app.js?v=9" defer></script>
 </body>
 </html>`;
 
@@ -118,7 +118,7 @@ const RANGES={"1d":[6,23],range:[24,41],"7d":[42,59],"30d":[60,77],"60d":[78,95]
 const PERIOD_STARTS=[6,24,42,60,78,96,114,132];
 const METRICS_PER_PERIOD=18;
 const ZOOM_STEPS=[5,8,10,12,15,20,25,30,40,50,60,70,80,90,100,110,125,150,175,200];
-const DATED_PERIODS=[{period:'1d',date:'15aug2026'},{period:'RANGE',date:'07jun2026_09jun2026'},{period:'7DAYS',date:'03jun2026_09jun2026'},{period:'30DAYS',date:'11may2026_09jun2026'},{period:'60DAYS',date:'11apr2026_09jun2026'},{period:'90DAYS',date:'12mar2026_09jun2026'},{period:'180DAYS',date:'12dec2025_09jun2026'},{period:'365DAYS',date:'10jun2025_09jun2026'}];
+const DATED_PERIODS=[{period:'1DAY',date:'15aug2026'},{period:'RANGE',date:'07jun2026_09jun2026'},{period:'7DAYS',date:'03jun2026_09jun2026'},{period:'30DAYS',date:'11may2026_09jun2026'},{period:'60DAYS',date:'11apr2026_09jun2026'},{period:'90DAYS',date:'12mar2026_09jun2026'},{period:'180DAYS',date:'12dec2025_09jun2026'},{period:'365DAYS',date:'10jun2025_09jun2026'}];
 const METRIC_HEADERS=['PRONE','SALES$','ADS$','SALESQTY','CTR','CPC','ACOS','TACOS','REFUNQTY','REFUN$','VELDAYS','VELNEED','PROMO','REIMB','PRA+P','PRALL','NETPAY','SHIP'];
 const LIVE_HEADERS={2:'PRICE',3:'COG',4:'BSR',5:'STOCK'};
 const rgb=(c,f)=>c?'rgb('+c[0]+' '+c[1]+' '+c[2]+')':f;

@@ -47,7 +47,7 @@ const fine = await testToken("fine-grained", fineToken);
 const classic = await testToken("classic", classicToken);
 if (!fine.valid && !classic.valid) throw new Error("Neither GitHub token authenticated successfully");
 
-const preferredName = "vladbot-accounting-live-dated-headers";
+const preferredName = "vladbot-accounting-1day-headers";
 const candidates = [preferredName, `${preferredName}-20260813`, `${preferredName}-${Date.now()}`];
 const tokenOptions = [
   ...(classic.valid ? [{ token: classicToken, identity: classic }] : []),
@@ -65,7 +65,7 @@ for (const option of tokenOptions) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name,
-        description: "ACCOUNTING_ALL_PERIODS_V2 with sticky totals and three-line dated LIVE headers",
+        description: "ACCOUNTING_ALL_PERIODS_V2 with sticky totals, dated LIVE headers, and corrected 1DAY labels",
         private: false,
         has_issues: false,
         has_projects: false,

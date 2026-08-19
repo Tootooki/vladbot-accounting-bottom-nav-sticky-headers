@@ -43,7 +43,7 @@ const PERIODS: Array<{ key: PeriodKey; label: string; detail: string }> = [
 ];
 
 const DATED_PERIOD_HEADERS = [
-  { period: "1d", date: "15aug2026" },
+  { period: "1DAY", date: "15aug2026" },
   { period: "RANGE", date: "07jun2026_09jun2026" },
   { period: "7DAYS", date: "03jun2026_09jun2026" },
   { period: "30DAYS", date: "11may2026_09jun2026" },

@@ -12,9 +12,9 @@ test("publishes the filter and zoom menu with cache-safe assets", async () => {
     readProjectFile("docs/app.js"),
   ]);
 
-  assert.match(html, /ACCOUNTING_ALL_PERIODS_V2 — Dated LIVE Headers/);
-  assert.match(html, /styles\.css\?v=8/);
-  assert.match(html, /app\.js\?v=8/);
+  assert.match(html, /ACCOUNTING_ALL_PERIODS_V2 — 1DAY Headers/);
+  assert.match(html, /styles\.css\?v=9/);
+  assert.match(html, /app\.js\?v=9/);
   assert.equal((html.match(/data-period=/g) ?? []).length, 9);
   assert.equal((html.match(/data-category=/g) ?? []).length, 4);
   assert.equal((html.match(/data-layout=/g) ?? []).length, 2);
@@ -23,7 +23,7 @@ test("publishes the filter and zoom menu with cache-safe assets", async () => {
   assert.match(javascript, /PERIOD_STARTS=\[6,24,42,60,78,96,114,132\]/);
   assert.match(javascript, /METRICS_PER_PERIOD=18/);
   assert.match(javascript, /metricColumns\.push\(periodStart\+metricOffset\)/);
-  assert.match(javascript, /period:'1d',date:'15aug2026'/);
+  assert.match(javascript, /period:'1DAY',date:'15aug2026'/);
   assert.match(javascript, /period:'RANGE',date:'07jun2026_09jun2026'/);
   assert.match(javascript, /period:'365DAYS',date:'10jun2025_09jun2026'/);
   assert.match(javascript, /METRIC_HEADERS=\['PRONE','SALES\$','ADS\$','SALESQTY','CTR','CPC','ACOS','TACOS','REFUNQTY','REFUN\$','VELDAYS','VELNEED','PROMO','REIMB','PRA\+P','PRALL','NETPAY','SHIP'\]/);
