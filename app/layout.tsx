@@ -8,18 +8,18 @@ export async function generateMetadata(): Promise<Metadata> {
   const protocol = requestHeaders.get("x-forwarded-proto") || (host.startsWith("localhost") ? "http" : "https");
   const origin = `${protocol}://${host}`;
   return {
-    title: "ACCOUNTING_ALL_PERIODS_V2 — Sticky Totals + Correct Headers",
-    description: "VLADBOT accounting view with category totals that stick beneath the header and corrected LIVE and 1d column names.",
+    title: "ACCOUNTING_ALL_PERIODS_V2 — Dated LIVE Headers",
+    description: "VLADBOT accounting view with sticky totals and three-line LIVE headers including the 15aug2026 date.",
     openGraph: {
-      title: "ACCOUNTING_ALL_PERIODS_V2 — Sticky Totals + Correct Headers",
-      description: "Scroll with category totals pinned beneath exact two-line LIVE and three-line reporting headers.",
+      title: "ACCOUNTING_ALL_PERIODS_V2 — Dated LIVE Headers",
+      description: "LIVE PRICE, COG, BSR, and STOCK now show 15aug2026 on a third header line.",
       type: "website",
       images: [{ url: `${origin}/og.png`, width: 1716, height: 916, alt: "VLADBOT all-period accounting sheet" }],
     },
     twitter: {
       card: "summary_large_image",
-      title: "ACCOUNTING_ALL_PERIODS_V2 — Sticky Totals + Correct Headers",
-      description: "Scroll with category totals pinned beneath exact two-line LIVE and three-line reporting headers.",
+      title: "ACCOUNTING_ALL_PERIODS_V2 — Dated LIVE Headers",
+      description: "LIVE PRICE, COG, BSR, and STOCK now show 15aug2026 on a third header line.",
       images: [`${origin}/og.png`],
     },
   };

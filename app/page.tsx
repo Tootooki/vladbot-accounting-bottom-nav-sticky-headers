@@ -90,7 +90,7 @@ const datedHeaderFor = (cell: Cell, columnIndex: number) => {
 };
 
 const liveHeaderFor = (columnIndex: number) => LIVE_HEADERS[columnIndex]
-  ? { period: "LIVE", metric: LIVE_HEADERS[columnIndex] }
+  ? { period: "LIVE", metric: LIVE_HEADERS[columnIndex], date: "15aug2026" }
   : null;
 
 const rgb = (color: number[] | undefined, fallback: string) =>
@@ -202,7 +202,7 @@ export default function Home() {
       const lines = headerParts
         ? [headerParts.period, headerParts.metric, headerParts.date]
         : liveParts
-          ? [liveParts.period, liveParts.metric]
+          ? [liveParts.period, liveParts.metric, liveParts.date]
         : [String(cell.v ?? "").replace(/\s+/g, " ")];
       const fontSize = headerParts || liveParts ? 7 : cell.fs ?? 9;
       lines.forEach((line) => {
@@ -374,7 +374,7 @@ export default function Home() {
                     key={`${sourceRowIndex}-${columnIndex}`}
                     style={cellStyle}
                     role={isHeader ? "columnheader" : "cell"}
-                    title={datedHeader ? `${datedHeader.period}\n${datedHeader.metric}\n${datedHeader.date}` : liveHeader ? `${liveHeader.period}\n${liveHeader.metric}` : cell.v || undefined}
+                    title={datedHeader ? `${datedHeader.period}\n${datedHeader.metric}\n${datedHeader.date}` : liveHeader ? `${liveHeader.period}\n${liveHeader.metric}\n${liveHeader.date}` : cell.v || undefined}
                   >
                     {isHeader && columnIndex === 0 ? (
                       <button
@@ -391,6 +391,7 @@ export default function Home() {
                       <span className="live-header-value">
                         <span className="live-header-period">{liveHeader.period}</span>
                         <span className="live-header-metric">{liveHeader.metric}</span>
+                        <span className="live-header-date">{liveHeader.date}</span>
                       </span>
                     ) : datedHeader ? (
                       <span className="dated-header-value">

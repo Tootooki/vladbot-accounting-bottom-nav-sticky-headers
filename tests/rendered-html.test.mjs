@@ -12,9 +12,9 @@ test("publishes the filter and zoom menu with cache-safe assets", async () => {
     readProjectFile("docs/app.js"),
   ]);
 
-  assert.match(html, /ACCOUNTING_ALL_PERIODS_V2 — Sticky Totals \+ Correct Headers/);
-  assert.match(html, /styles\.css\?v=7/);
-  assert.match(html, /app\.js\?v=7/);
+  assert.match(html, /ACCOUNTING_ALL_PERIODS_V2 — Dated LIVE Headers/);
+  assert.match(html, /styles\.css\?v=8/);
+  assert.match(html, /app\.js\?v=8/);
   assert.equal((html.match(/data-period=/g) ?? []).length, 9);
   assert.equal((html.match(/data-category=/g) ?? []).length, 4);
   assert.equal((html.match(/data-layout=/g) ?? []).length, 2);
@@ -42,12 +42,16 @@ test("uses exact LIVE and 1d headers and pins each total beneath the header", as
 
   assert.match(javascript, /LIVE_HEADERS=\{2:'PRICE',3:'COG',4:'BSR',5:'STOCK'\}/);
   assert.match(javascript, /liveHeaderFor=ci=>/);
+  assert.match(javascript, /metric:LIVE_HEADERS\[ci\],date:'15aug2026'/);
   assert.match(javascript, /className='live-header-value'/);
+  assert.match(javascript, /\['live-header-date',liveParts\.date\]/);
+  assert.match(javascript, /liveParts\.period\+'\\n'\+liveParts\.metric\+'\\n'\+liveParts\.date/);
   assert.match(javascript, /isTotal:Boolean\(totalKey\)/);
   assert.match(javascript, /isTotal\?' total-cell':''/);
   assert.match(javascript, /--header-height/);
   assert.match(css, /\.sheet-cell\.total-cell\s*\{[^}]*position:\s*sticky[^}]*top:\s*calc\(var\(--header-height\) \* var\(--sheet-scale\)\)/s);
   assert.match(css, /\.live-header-value\s*\{[^}]*flex-direction:\s*column/s);
+  assert.match(css, /\.live-header-date\s*\{[^}]*font-size:\s*calc\(5\.8px \* var\(--sheet-scale\)\)/s);
   assert.match(css, /\.dated-header-value\s*\{[^}]*flex-direction:\s*column/s);
 });
 
